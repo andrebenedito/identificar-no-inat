@@ -93,6 +93,7 @@ dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;bac
 <button id="abre" aria-expanded="false" aria-controls="filtros">Filtros</button><button id="atualizar">Atualizar</button><button id="conta">Conectar</button><button id="ajuda">Atalhos</button>
 <div id="filtros">
 <select id="grupo" aria-label="Grupo"><option value="Plantae">Plantas</option><option value="Fungi">Fungos</option><option value="A">Animais</option><option value="">Todos os grupos</option></select>
+<select id="nivel" aria-label="Nível da identificação"></select>
 <select id="familia" aria-label="Família"></select>
 <select id="local" aria-label="Localidade"></select>
 <select id="grau" aria-label="Grau no iNat"><option value="">Qualquer grau</option><option value="needs_id">Precisa de ID</option><option value="research">Grau de Pesquisa</option><option value="casual">Casual</option></select>
@@ -205,15 +206,17 @@ async function api(caminho, { metodo = 'GET', corpo, base = API } = {}) {
 }
 
 // ---------- fila ----------
-// itens: id -> [status, grupo, data da última novidade, grau, id da família, ids dos lugares, 1 se validada]. Um item pode ter mais de um status (ex.: 'dm').
+// itens: id -> [status, grupo, data da última novidade, grau, id da família, ids dos lugares, 1 se validada, nível do nome no iNat (rank_level; 0 = sem nome)]. Um item pode ter mais de um status (ex.: 'dm').
 const STATUS = { t: 'Todas as minhas observações', p: 'Tudo o que espera por mim', d: 'Sugestão diferente da minha', m: 'Comentário sem resposta', g: 'Discordam da minha espécie, sem dar outra', v: 'Já respondi, nomes ainda diferentes', s: 'Só a minha ID' };
+const NOMES = { '': ['Qualquer nível', () => true], x: ['Ainda sem espécie', n => !n || n > 10], e: ['Espécie', n => n > 0 && n <= 10], g: ['Só gênero', n => n > 10 && n <= 20], f: ['Só família, tribo ou subfamília', n => n > 20 && n <= 33],
+  o: ['Só ordem, classe ou filo', n => n > 33 && n < 70], r: ['Só reino (Plantae, Fungi...)', n => n >= 70], n: ['Sem nome', n => !n] };
 const VALIDACAO = { n: 'Ainda não validei', j: 'Já validei', '': 'Validadas ou não' };
 const temStatus = (i, f) => f === 't' || (f === 'p' ? /[dm]/.test(i[0]) : i[0].includes(f));
-for (const k of ['itens', 'varredura', 'completa', 'itens2', 'varredura2', 'completa2', 'itens3', 'varredura3', 'completa3', 'itens4', 'varredura4', 'completa4']) guarda.tirar(k); // formatos anteriores
-let itens = guarda.ler('itens5', {}), varredura = guarda.ler('varredura5', null);
+for (const k of ['itens', 'varredura', 'completa', 'itens2', 'varredura2', 'completa2', 'itens3', 'varredura3', 'completa3', 'itens4', 'varredura4', 'completa4', 'itens5', 'varredura5', 'completa5']) guarda.tirar(k); // formatos anteriores
+let itens = guarda.ler('itens6', {}), varredura = guarda.ler('varredura6', null);
 let mantidas = guarda.ler('mantidas', {}); // id -> data da novidade que André já dispensou
 let fila = [], pos = 0, varrendo = false;
-const CAMPOS = '(id:!t,quality_grade:!t,place_ids:!t,tags:!t,taxon:(id:!t,iconic_taxon_name:!t,ancestor_ids:!t),identifications:(id:!t,current:!t,hidden:!t,body:!t,disagreement:!t,created_at:!t,user:(id:!t),taxon:(id:!t,ancestor_ids:!t)),comments:(id:!t,hidden:!t,created_at:!t,user:(id:!t)))';
+const CAMPOS = '(id:!t,quality_grade:!t,place_ids:!t,tags:!t,taxon:(id:!t,rank_level:!t,iconic_taxon_name:!t,ancestor_ids:!t),identifications:(id:!t,current:!t,hidden:!t,body:!t,disagreement:!t,created_at:!t,user:(id:!t),taxon:(id:!t,ancestor_ids:!t)),comments:(id:!t,hidden:!t,created_at:!t,user:(id:!t)))';
 const tempo = s => Date.parse(s) || 0;
 // Um nome mais genérico que o meu (o gênero da minha espécie, por exemplo) já concorda comigo: não há o que confirmar.
 const contem = (geral, meu) => geral.id === meu.id || !!meu.ancestor_ids?.includes(geral.id);
@@ -242,7 +245,7 @@ const validada = o => (o.tags || []).some(ehTag);
 function classifica(o) {
   const ids = (o.identifications || []).filter(i => i.current && !i.hidden && i.taxon), coms = (o.comments || []).filter(c => !c.hidden);
   const meu = ids.find(i => i.user.id === EU), outros = ids.filter(i => i.user.id !== EU);
-  const visto = vistoEm({ identifications: ids, comments: coms }), onde = [o.quality_grade, [o.taxon?.id, ...(o.taxon?.ancestor_ids || [])].filter(Boolean), o.place_ids || [], validada(o) ? 1 : 0];
+  const visto = vistoEm({ identifications: ids, comments: coms }), onde = [o.quality_grade, [o.taxon?.id, ...(o.taxon?.ancestor_ids || [])].filter(Boolean), o.place_ids || [], validada(o) ? 1 : 0, o.taxon?.rank_level || 0];
   const ult = ultimaDiferente(outros, meu);
   const g = o.taxon?.iconic_taxon_name || '', datas = [];
   let st = '';
@@ -259,7 +262,7 @@ function classifica(o) {
   if (st) return [st, g, Math.max(...datas), ...onde];
   return [!outros.length && o.quality_grade === 'needs_id' ? 's' : '', g, o.id, ...onde];
 }
-const FILTROS = ['fila', 'val', 'grupo', 'familia', 'local', 'grau'];
+const FILTROS = ['fila', 'val', 'grupo', 'nivel', 'familia', 'local', 'grau'];
 const grupoDe = g => g === 'Plantae' || g === 'Fungi' ? g : g && g !== 'Protozoa' && g !== 'Chromista' ? 'A' : '';
 function montaFila(manter) {
   const v = Object.fromEntries(FILTROS.map(k => [k, $('#' + k).value]));
@@ -269,6 +272,7 @@ function montaFila(manter) {
     // Validada com novidade que ainda não vi volta para a lista das não validadas.
     val: (i, id) => !v.val || (v.val === 'n') === (!i[6] || (temStatus(i, 'p') && !dispensada(id, i))),
     grupo: i => !v.grupo || grupoDe(i[1]) === v.grupo, grau: i => !v.grau || i[3] === v.grau,
+    nivel: i => NOMES[v.nivel][1](i[7]),
     familia: i => v.familia === '' || i[4] === +v.familia, local: i => !v.local || i[5].includes(+v.local),
   };
   const base = Object.entries(itens).filter(([id]) => !naSaida(+id));
@@ -277,6 +281,8 @@ function montaFila(manter) {
   const conta = n => ` (${n.toLocaleString('pt-BR')})`, porStatus = sem('fila'), porVal = sem('val');
   for (const op of $('#fila').options) op.textContent = STATUS[op.value] + conta(porStatus.filter(([id, i]) => op.value === 't' || (temStatus(i, op.value) && !dispensada(id, i))).length);
   for (const op of $('#val').options) op.textContent = VALIDACAO[op.value] + conta(porVal.filter(([id, i]) => !op.value || (op.value === 'n') === (!i[6] || (temStatus(i, 'p') && !dispensada(id, i)))).length);
+  const porNivel = sem('nivel');
+  for (const op of $('#nivel').options) op.textContent = NOMES[op.value][0] + conta(porNivel.filter(([, i]) => NOMES[op.value][1](i[7])).length);
   const soma = l => { const c = new Map(); for (const x of l) c.set(x, (c.get(x) || 0) + 1); return c; };
   const opcoes = (c, nome) => [...c].map(([id, n]) => [nome(id), id, n]).sort((a, b) => a[0].localeCompare(b[0], 'pt-BR')).map(([t, id, n]) => h('option', { value: String(id) }, t + conta(n)));
   const garante = (c, x) => { if (x && !c.has(+x)) c.set(+x, 0); return c; }; // o filtro escolhido não some da lista
@@ -284,7 +290,7 @@ function montaFila(manter) {
   $('#familia').replaceChildren(h('option', { value: '' }, 'Todas as famílias'), ...(semFam ? [h('option', { value: '0' }, 'Sem família definida' + conta(semFam))] : []), ...opcoes(cf, x => familiasDaConta[x] || 'Família ' + x));
   $('#local').replaceChildren(h('option', { value: '' }, 'Todos os lugares'), ...[10, 20, 0].map(n => h('optgroup', { label: NIVEIS[n] }, opcoes(new Map([...cl].filter(([p]) => lugares[p]?.[1] === n)), x => lugares[x][0]))));
   $('#familia').value = v.familia; $('#local').value = v.local;
-  const ligados = ['familia', 'local', 'grau'].filter(k => v[k] !== '').length;
+  const ligados = ['nivel', 'familia', 'local', 'grau'].filter(k => v[k] !== '').length;
   $('#abre').textContent = ligados ? `Filtros (${ligados})` : 'Filtros'; $('#limpar').hidden = !ligados; pintaDobra();
   fila = base.filter(([id, i]) => FILTROS.every(k => passa[k](i, id))).sort((a, b) => b[1][2] - a[1][2]).map(([id]) => +id);
   const k = manter ? fila.indexOf(manter) : -1;
@@ -293,11 +299,11 @@ function montaFila(manter) {
 // A parte de cima pode ficar recolhida; a faixa resume o que está escolhido.
 function pintaDobra() {
   const oculta = guarda.ler('oculta', false), escolhido = id => $('#' + id).selectedOptions[0]?.textContent.replace(/ \([\d.]+\)$/, '') || '';
-  const extras = ['familia', 'local', 'grau'].filter(k => $('#' + k).value !== '').map(escolhido);
+  const extras = ['nivel', 'familia', 'local', 'grau'].filter(k => $('#' + k).value !== '').map(escolhido);
   $('#cabeca').hidden = oculta; $('#dobra').setAttribute('aria-expanded', String(!oculta));
   $('#dobra').textContent = oculta ? '▼ ' + [escolhido('fila'), escolhido('val'), escolhido('grupo'), ...extras].join(' · ') : '▲ Ocultar esta parte';
 }
-const guardaFila = () => { guarda.por('itens5', itens); };
+const guardaFila = () => { guarda.por('itens6', itens); };
 async function varre(completa) {
   if (varrendo) return;
   varrendo = true; $('#atualizar').disabled = true;
@@ -324,7 +330,7 @@ async function varre(completa) {
     await nomeia(novos);
     if (desde) for (const id of vistos) delete itens[id]; else itens = {};
     Object.assign(itens, novos);
-    varredura = inicio; guardaFila(); guarda.por('varredura5', inicio);
+    varredura = inicio; guardaFila(); guarda.por('varredura6', inicio);
     $('#prog').hidden = true;
     const atual = fila[pos]; montaFila(atual); if (fila[pos] !== atual || !atual) mostra(); else pintaBarra();
   } catch (e) { $('#prog').textContent = 'A leitura parou: ' + e.message + ' Toque em Atualizar para tentar de novo.'; if (!fila.length) mostra(); }
@@ -876,6 +882,7 @@ function pintaSaida() {
 }
 
 // ---------- início ----------
+$('#nivel').append(...Object.entries(NOMES).map(([k, [t]]) => h('option', { value: k }, t)));
 $('#fila').append(...Object.entries(STATUS).map(([k, t]) => h('option', { value: k }, t)));
 if (!STATUS[guarda.ler('fila')]) guarda.tirar('fila');
 for (const id of FILTROS) {
@@ -887,7 +894,7 @@ for (const id of FILTROS) {
 }
 $('#ant').addEventListener('click', () => vai(-1)); $('#prox').addEventListener('click', () => vai(1));
 $('#abre').addEventListener('click', e => e.currentTarget.setAttribute('aria-expanded', $('#filtros').classList.toggle('aberto')));
-$('#limpar').addEventListener('click', () => { for (const k of ['familia', 'local', 'grau']) { $('#' + k).value = ''; guarda.por(k, ''); } pos = 0; montaFila(); mostra(); });
+$('#limpar').addEventListener('click', () => { for (const k of ['nivel', 'familia', 'local', 'grau']) { $('#' + k).value = ''; guarda.por(k, ''); } pos = 0; montaFila(); mostra(); });
 $('#atualizar').addEventListener('click', () => varre(false));
 $('#conta').addEventListener('click', abreConta);
 // Mesmas teclas da página Identificar do iNat.
@@ -932,8 +939,8 @@ document.addEventListener('keydown', e => {
   await voltaDoLogin();
   pintaConta(); montaFila();
   // Relê tudo uma vez por semana, para tirar da fila o que foi apagado no iNat.
-  const velha = !varredura || Date.now() - Date.parse(guarda.ler('completa5', 0) || 0) > 7 * 864e5;
-  const v = varre(velha).then(() => { if (velha && !$('#prog').textContent.startsWith('A leitura parou')) guarda.por('completa5', new Date().toISOString()); });
+  const velha = !varredura || Date.now() - Date.parse(guarda.ler('completa6', 0) || 0) > 7 * 864e5;
+  const v = varre(velha).then(() => { if (velha && !$('#prog').textContent.startsWith('A leitura parou')) guarda.por('completa6', new Date().toISOString()); });
   mostra(); pintaSaida(); solta(); await v;
 })();
 }
