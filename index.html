@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://static.inaturalist.org https://inaturalist-open-data.s3.amazonaws.com; connect-src https://api.inaturalist.org https://www.inaturalist.org; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Identificar no iNat</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23173a2a'/%3E%3Cpath d='M7 25C7 12 14 7 26 6c0 12-6 18-16 17z' fill='%23b7dd6b'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101a15);--ink:light-dark(#14231b,#edf3ee);--mute:light-dark(#55665c,#a3b5aa);--line:light-dark(#d9e1db,#2b3a32);--soft:light-dark(#eef3ee,#1b2821);--deep:#173a2a;--go:light-dark(#1f6b43,#b7dd6b);--goink:light-dark(#fff,#13230f);--esp:light-dark(#8a4b00,#ffc46b);--err:light-dark(#a3261b,#ff9d91)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.go{background:var(--go);color:var(--goink);border-color:transparent;font-weight:650}
+a{color:var(--go)}
+i{font-style:italic}
+header{background:var(--deep);color:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px}
+header select{min-height:44px;font-size:16px;background:#0f2a1e;color:#fff;border:1px solid #3d6350;border-radius:10px;padding:0 8px;flex:1 1 130px}
+header button{background:transparent;color:#fff;border-color:#3d6350}
+#prog{background:var(--soft);color:var(--mute);padding:6px 14px;font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr);padding-bottom:140px}
+.fotos{position:relative;background:#0a120e}
+.trilho{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.trilho button{flex:0 0 100%;scroll-snap-align:center;border:0;border-radius:0;padding:0;background:none;height:52vh}
+.trilho img{width:100%;height:100%;object-fit:contain;display:block}
+.conta{position:absolute;right:10px;bottom:10px;background:#000a;color:#fff;border-radius:99px;padding:2px 10px;font-size:14px}
+.seta{position:absolute;top:50%;margin-top:-22px;width:44px;padding:0;background:#0009;color:#fff;border:0;border-radius:99px;font-size:22px}
+.painel{padding:14px 16px;max-width:680px}
+h1{font-size:25px;line-height:1.15;margin:0 0 2px;font-weight:650;overflow-wrap:anywhere}
+h2{font-size:16px;margin:20px 0 6px}
+p{margin:4px 0}.mute{color:var(--mute);font-size:14.5px}
+.id{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.id .txt{grid-column:1/-1;background:var(--soft);border-radius:8px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.id.velha{opacity:.55}
+.esp{color:var(--esp);font-weight:650;font-size:14.5px}
+.tx{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 0;background:none}
+.tx img,.tx .sem{width:52px;height:52px;object-fit:cover;border-radius:8px;background:var(--soft)}
+footer{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--line);padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:6px;z-index:2}
+footer button{padding:6px 8px;font-size:15px;line-height:1.15}
+footer button{flex:1 1 auto}footer .go{overflow-wrap:anywhere}
+footer .largo{flex:1 0 100%;order:-1}
+#aviso{position:fixed;inset:118px 10px auto 10px;z-index:9;display:grid;gap:6px;justify-items:center;pointer-events:none}
+#aviso div{pointer-events:auto;background:#14231b;color:#fff;border-radius:12px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;max-width:560px;box-shadow:0 4px 18px #0006}
+#aviso button{background:#fff;color:#14231b;border:0;flex:none}
+dialog{border:0;border-radius:16px;padding:18px;width:min(560px,calc(100vw - 20px));max-height:88dvh;overflow:auto;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 10px;font-size:20px}
+dialog input:not([type=checkbox]),dialog textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft);min-height:46px}
+dialog textarea{min-height:104px}
+label.c{display:flex;gap:10px;align-items:center;min-height:44px}label.c input{width:22px;height:22px;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{font-size:14.5px;text-align:left}
+.fim{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+#lupa{width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:0;background:#000}
+#lupa div{width:100%;height:100%;overflow:auto;touch-action:pan-x pan-y pinch-zoom}
+#lupa img{width:100%;height:100%;object-fit:contain;display:block}
+#lupa img.z{width:250%;height:auto;max-width:none}
+#lupa button{position:fixed;top:10px;right:10px;z-index:2;background:#fff;color:#000}
+.vazio{padding:48px 20px;text-align:center;max-width:520px;margin:auto}
+.erro{color:var(--err)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr)}.fotos{position:sticky;top:0;height:calc(100vh - 72px)}.trilho,.trilho button{height:100%}footer{justify-content:flex-end}footer button,footer .largo{flex:0 1 auto;order:0}#aviso{top:80px}main{padding-bottom:72px}}
+@media(prefers-reduced-motion:no-preference){.trilho{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<header>
+<select id="fila" aria-label="Fila"><option value="c">Para confirmar</option><option value="s">Só com o meu nome</option></select>
+<select id="grupo" aria-label="Grupo"><option value="Plantae">Plantas</option><option value="Fungi">Fungos</option><option value="A">Animais</option><option value="">Todos</option></select>
+<button id="atualizar">Atualizar</button><button id="conta">Conectar</button>
+</header>
+<div id="prog" role="status" hidden></div>
+<main id="tela"></main>
+<footer id="barra" hidden></footer>
+<div id="aviso" role="status"></div>
+<dialog id="dlg"></dialog>
+<dialog id="lupa" aria-label="Foto ampliada"></dialog>
+<script>
+{
+'use strict';
+// ---------- configuração ----------
+// ID do aplicativo cadastrado em https://www.inaturalist.org/oauth/applications (não é segredo).
+// Vazio = o app só oferece a chave do dia.
+const CLIENT_ID = '';
+const EU = 2049494;                       // andrebenedito
+const API = 'https://api.inaturalist.org/v1', API2 = 'https://api.inaturalist.org/v2', SITE = 'https://www.inaturalist.org';
+const ESPERA = 6000;                      // tempo do Desfazer, em ms
+const ESPECIALISTAS = {"Ardeidae":{"enricotosto96":1,"lsueza":2,"josev_ge":6},"Psittacidae":{"enricotosto96":1,"miguelap":9,"lsueza":2,"medina112":6,"josev_ge":15},"Bufonidae":{"enricotosto96":1,"andre_ambrozio":6,"lsueza":12,"diogoprov":2},"Caviidae":{"enricotosto96":1,"michalsloviak":2,"santiagoramos":5,"birdfishgirl":13},"Saturniidae":{"enricotosto96":1,"gafischer":5,"luis_eduardo2":2,"th_decaens":12},"Nymphalidae":{"enricotosto96":1,"vitorcdg":7,"stomlins701":6,"atronox":3},"Scarabaeidae":{"enricotosto96":1,"lrubio7":3,"vitorcdg":12,"nokbeetles":2,"hiekes":5},"Chrysomelidae":{"enricotosto96":1,"borisb":2},"Coreidae":{"enricotosto96":1,"andreyperaza":2},"Erebidae":{"enricotosto96":1,"gafischer":4},"Sphingidae":{"enricotosto96":2,"gafischer":13,"stomlins701":3,"luis_eduardo2":5,"b_dvorak":1,"pedro_lafin_":4},"Romaleidae":{"enricotosto96":2,"lrubio7":1,"luchoperalta":6,"ryanvieira":8,"typophyllum":5},"Vespidae":{"enricotosto96":2,"pedro3111":1},"Apidae":{"enricotosto96":4,"aranda87":1,"cesarmachado":3,"jorgemrida":5,"walter_de_lima":13,"johnascher":2,"fabeean":14,"kellerogabriel2000":8,"garmelo":9},"Entolomataceae":{"deniszabin":1,"entoloma":10},"Polyporaceae":{"deniszabin":1},"Agaricaceae":{"deniszabin":1,"mycomutant":2},"Marasmiaceae":{"deniszabin":1,"gajohns":7},"Psathyrellaceae":{"deniszabin":1},"Calophyllaceae":{"joas_df":14},"Fabaceae":{"victorpaiva28":1,"luizcabral":11,"kairomichel":8,"siqueiramhp":5,"ragoliv":2,"thiagocobra":3},"Bignoniaceae":{"victorpaiva28":1,"alexiz":3,"mattheusmota":11,"nubivago":4,"kairomichel":15,"wallacedalmeida":13,"ysfeijao":2},"Malvaceae":{"victorpaiva28":1,"alexiz":9,"kairomichel":3,"leaf0605":7,"erigabrilosi":2,"ray_rocha":5,"gabrielcguerra":12},"Anacardiaceae":{"victorpaiva28":1,"richardfernandes":9,"galanhsnu":10},"Myrtaceae":{"victorpaiva28":1,"richardfernandes":5,"luizcabral":8,"inatural156":7,"jvctdias":2,"walter_de_lima":10},"Bixaceae":{"victorpaiva28":1},"Heliconiaceae":{"victorpaiva28":2,"matoury51":7,"guillaume_delaitre":9,"tpixel55":5},"Araucariaceae":{"victorpaiva28":3,"agus_giagnacovo":5,"lycorisradiata00000":14},"Amaryllidaceae":{"victorpaiva28":4,"youngbotanist05":7,"antonio_cr":3,"amaryllid":1,"plants_and_pottery":5,"carlos1080":6},"Convolvulaceae":{"victorpaiva28":5,"alexiz":1,"kairomichel":3,"leaf0605":10,"diego_nsilva":4,"m_whitson":9,"criscro":7,"cesarperitop":2,"t_e_d":11},"Passifloraceae":{"victorpaiva28":6,"matoury51":10,"david_costen":2,"maximerome":8,"sabiberger":5,"walter_de_lima":3,"martinwettges":1,"jmacdougal":12,"jrkuethe":4},"Asparagaceae":{"alexiz":1,"mjpapay":8},"Apocynaceae":{"alexiz":2,"kai_schablewski":7,"leaf0605":4,"kinoshitag":12},"Acanthaceae":{"alexiz":2,"kai_schablewski":13,"nubivago":8,"kairomichel":12,"igorazevedo":1,"matoury51":3},"Zingiberaceae":{"alexiz":2,"matoury51":1,"leaf0605":3},"Iridaceae":{"alexiz":4,"leaf0605":9,"jens_martin":8,"rupertclayton":1,"amaryllid":11,"yuriydanilevsky":5},"Araceae":{"alexiz":5,"marcosmortara":1,"matoury51":14,"alexandremagno":2,"darguellem":4,"gabrielreis_":9,"letiziaw":3,"henrycc":6},"Velloziaceae":{"mattheusmota":12,"carlosalbertoferreirajnior":1,"gabrielparanhos":2},"Sapotaceae":{"richardfernandes":1,"angelosnk":2,"kaiocesarbiologo":10},"Annonaceae":{"richardfernandes":2,"luizcabral":6,"frank_arroyo":10,"paroxista":1},"Vochysiaceae":{"richardfernandes":2,"luizcabral":7,"gustavoshimizu":1},"Celastraceae":{"richardfernandes":13,"luisgabriel007":14,"robertarcher397":2},"Bromeliaceae":{"pantalaimon":1,"vfarjalla":2,"criscro":10,"ejgouda":8},"Poaceae":{"joaovendramini":3},"Aristolochiaceae":{"luizcabral":3,"diego_nsilva":6},"Ericaceae":{"luizcabral":6},"Gesneriaceae":{"luizcabral":7,"kai_schablewski":11,"picklejar":4,"ellen_brilhante":8,"alain_philippe":3,"matheusffsilva":5},"Araliaceae":{"luizcabral":9,"leaf0605":5},"Moraceae":{"luizcabral":10,"ellen_brilhante":1,"botanicole_":4,"epiphyte78":6},"Campanulaceae":{"kai_schablewski":2,"m_whitson":1},"Menyanthaceae":{"kai_schablewski":2,"kairomichel":3},"Onagraceae":{"kai_schablewski":3,"kairomichel":4,"frank_arroyo":6,"kaden_slone04":12},"Violaceae":{"kai_schablewski":4},"Lamiaceae":{"kai_schablewski":6,"leaf0605":14,"santiagocastillo":12},"Plantaginaceae":{"kai_schablewski":9,"nubivago":11,"leaf0605":7,"inatural156":6},"Amaranthaceae":{"kai_schablewski":9,"leaf0605":8},"Verbenaceae":{"kai_schablewski":15,"nubivago":9,"kairomichel":5},"Asphodelaceae":{"nubivago":1,"oxalismtp":6},"Euphorbiaceae":{"kairomichel":9,"inatural156":11,"gymnanthes_nervosa":7,"nathantaylor":1},"Combretaceae":{"kairomichel":9,"m_whitson":2},"Asteraceae":{"kairomichel":12,"leaf0605":11,"vnrbueno":1,"vitorcdg":9,"gustavoheiden":5,"amailhos":3,"wojciech":14},"Cactaceae":{"mrtnlowr":1,"wolfgangb":2,"ug56bdi":10,"andrew_dudley":5,"fabricio-op":4},"Chrysobalanaceae":{"matoury51":3},"Rubiaceae":{"matoury51":7,"pedroqdantas":6,"andreas_berger":1,"guillaume_delaitre":3,"julianaaoliveira":11,"criscro":12},"Commelinaceae":{"matoury51":10,"moopellegrini":1},"Arecaceae":{"matoury51":11,"frank_arroyo":1,"santiagomailhos":2,"rykerkelley":6,"gean12170":5},"Piperaceae":{"frank_arroyo":3,"kcpi3141":8,"guido_mathieu":2},"Solanaceae":{"plantperson7654":1,"leaf0605":14,"m_whitson":5,"criscro":3},"Gentianaceae":{"pedroqdantas":7,"guillaume_delaitre":3,"diegoferreira":1},"Cucurbitaceae":{"leaf0605":2,"inatural156":9,"hanno_schaefer":1},"Crassulaceae":{"leaf0605":9,"jf920":1},"Lythraceae":{"leaf0605":10,"mgfacco":1,"tiagolubiana":2},"Melastomataceae":{"julia_meirelles":1,"luleitao":2,"cassiovandenberg":7,"ricardokriebel":13,"jonathanwillian":4},"Rosaceae":{"tuq":1,"nelson_miranda_moyano":6},"Vitaceae":{"diego_nsilva":3},"Begoniaceae":{"fabiocarvalho2105":1,"criscro":14,"pwmoonlight":4,"mateus_dourado_vieira":3},"Marantaceae":{"colin_gamache":1,"blakeal":2},"Urticaceae":{"danielaguiar":1},"Eriocaulaceae":{"picklejar":1,"grazielleresendepaiva_":2,"cncflora":7},"Orchidaceae":{"gary325":2,"cassiovandenberg":3,"neontetraploid":1,"luizk":4,"johann_macedo":5,"joao-batista":12},"Rutaceae":{"angelosnk":12},"Blechnaceae":{"gwbaenteli":1,"deryckcostaoliv":5},"Polygalaceae":{"galanhsnu":15,"agustinamartinez031":2},"Costaceae":{"blakeal":3},"Oxalidaceae":{"hstory":3,"jvasques":2},"Polygonaceae":{"danielatha":1},"Sapindaceae":{"frontyardscientist":3},"Parmeliaceae":{"mjpapay":2},"Apiaceae":{"d_pinto":9}};  // família -> { login: posição entre os que mais identificam no Brasil }
+
+// ---------- utilidades ----------
+const $ = s => document.querySelector(s);
+const h = (tag, props = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'on') for (const [n, f] of Object.entries(v)) e.addEventListener(n, f);
+    else if (k in e) e[k] = v; else e.setAttribute(k, v);
+  }
+  e.append(...kids.flat().filter(k => k !== null && k !== undefined && k !== false));
+  return e;
+};
+const guarda = {
+  ler(k, d) { try { return JSON.parse(localStorage.getItem('idinat.' + k)) ?? d; } catch { return d; } },
+  por(k, v) { try { localStorage.setItem('idinat.' + k, JSON.stringify(v)); return true; } catch { return false; } },
+  tirar(k) { try { localStorage.removeItem('idinat.' + k); } catch { /* sem armazenamento */ } },
+};
+const dorme = ms => new Promise(r => setTimeout(r, ms));
+const limpa = t => new DOMParser().parseFromString(String(t ?? '').replace(/<br\s*\/?>/gi, '\n'), 'text/html').body.textContent.trim();
+const dia = s => s ? new Date(s.length === 10 ? s + 'T12:00' : s).toLocaleDateString('pt-BR') : 'sem data';
+const RANKS = { species: 'espécie', genus: 'gênero', family: 'família', order: 'ordem', class: 'classe', phylum: 'filo', kingdom: 'reino', tribe: 'tribo', subfamily: 'subfamília', subspecies: 'subespécie', variety: 'variedade', hybrid: 'híbrido', section: 'seção', subgenus: 'subgênero', complex: 'complexo', stateofmatter: 'vida' };
+const rank = r => RANKS[r] || r || '';
+const nome = t => t.rank_level === undefined || t.rank_level <= 20 ? h('i', {}, t.name) : h('span', {}, t.name);
+const foto = (u, tam) => u.replace(/\/square\./, `/${tam}.`);
+
+// ---------- login ----------
+const jwtInfo = t => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { return null; } };
+const vale = t => { const i = t && jwtInfo(t); return !!i && i.exp * 1000 > Date.now() + 60000; };
+const conectado = () => vale(guarda.ler('jwt')) || !!guarda.ler('oauth');
+let renovando = null;
+async function chave() {
+  const t = guarda.ler('jwt');
+  if (vale(t)) return t;
+  const o = guarda.ler('oauth');
+  if (!o) return null;
+  renovando ??= (async () => {
+    const r = await fetch(SITE + '/users/api_token', { headers: { Authorization: 'Bearer ' + o, Accept: 'application/json' } });
+    if (r.status === 401 || r.status === 403) { guarda.tirar('oauth'); return null; }
+    if (!r.ok) throw new Error('O iNat não renovou a chave (erro ' + r.status + ').');
+    const novo = (await r.json()).api_token;
+    guarda.por('jwt', novo);
+    return novo;
+  })().finally(() => { renovando = null; });
+  return renovando;
+}
+const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const aqui = () => location.origin + location.pathname;
+async function entrar() {
+  const v = b64(crypto.getRandomValues(new Uint8Array(48))), estado = b64(crypto.getRandomValues(new Uint8Array(16)));
+  guarda.por('pkce', { v, estado });
+  const desafio = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+  location.href = SITE + '/oauth/authorize?' + new URLSearchParams({ client_id: CLIENT_ID, redirect_uri: aqui(), response_type: 'code', code_challenge: desafio, code_challenge_method: 'S256', state: estado });
+}
+async function voltaDoLogin() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('code') && !q.has('error')) return;
+  history.replaceState(null, '', location.pathname);
+  const p = guarda.ler('pkce'); guarda.tirar('pkce');
+  if (!q.has('code')) return aviso('O login foi cancelado no iNat.');
+  if (!p || p.estado !== q.get('state')) return aviso('O login não conferiu. Tente entrar de novo.');
+  try {
+    const r = await fetch(SITE + '/oauth/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', client_id: CLIENT_ID, code: q.get('code'), redirect_uri: aqui(), code_verifier: p.v }) });
+    if (!r.ok) throw new Error('erro ' + r.status);
+    guarda.por('oauth', (await r.json()).access_token);
+    if (!await chave()) throw new Error('o iNat não entregou a chave');
+    aviso('Conectado ao iNat.');
+  } catch (e) { aviso('Não consegui concluir o login: ' + e.message); }
+}
+
+// ---------- API ----------
+async function api(caminho, { metodo = 'GET', corpo, base = API } = {}) {
+  for (let t = 0; ; t++) {
+    const k = await chave();
+    if (metodo !== 'GET' && !k) throw Object.assign(new Error('Conecte a sua conta do iNat.'), { status: 401 });
+    const cab = { Accept: 'application/json' };
+    if (k) cab.Authorization = k;
+    if (corpo) cab['Content-Type'] = 'application/json';
+    const r = await fetch(base + caminho, { method: metodo, headers: cab, body: corpo && JSON.stringify(corpo) });
+    if (r.ok) return r.json();
+    if (r.status === 401 && t === 0 && k) { guarda.tirar('jwt'); pintaConta(); if (guarda.ler('oauth')) continue; }
+    // só leitura é repetida sozinha: repetir um envio poderia duplicar
+    if (metodo === 'GET' && (r.status === 429 || r.status >= 500) && t < 3) { await dorme(2000 * (t + 1)); continue; }
+    throw Object.assign(new Error(r.status === 401 ? 'A chave do iNat venceu. Conecte de novo.' : 'O iNat respondeu com erro ' + r.status + '.'), { status: r.status });
+  }
+}
+
+// ---------- fila ----------
+// itens: id -> [fila, grupo, data da última novidade]
+let itens = guarda.ler('itens', {}), varredura = guarda.ler('varredura', null);
+let mantidas = guarda.ler('mantidas', {}); // id -> data da novidade que André já dispensou
+let fila = [], pos = 0, varrendo = false;
+const CAMPOS = '(id:!t,quality_grade:!t,taxon:(id:!t,iconic_taxon_name:!t),identifications:(id:!t,current:!t,hidden:!t,created_at:!t,user:(id:!t),taxon:(id:!t)),comments:(id:!t,hidden:!t,created_at:!t,user:(id:!t)))';
+const tempo = s => Date.parse(s) || 0;
+function classifica(o) {
+  const ids = (o.identifications || []).filter(i => i.current && !i.hidden && i.taxon), coms = (o.comments || []).filter(c => !c.hidden);
+  const meu = ids.find(i => i.user.id === EU), outros = ids.filter(i => i.user.id !== EU);
+  const visto = Math.max(0, ...ids.filter(i => i.user.id === EU).map(i => tempo(i.created_at)), ...coms.filter(c => c.user.id === EU).map(c => tempo(c.created_at)));
+  const ult = outros.reduce((a, i) => !a || tempo(i.created_at) > tempo(a.created_at) ? i : a, null);
+  const novos = [];
+  // Vale sempre a última sugestão. Só entra se difere do meu nome e veio depois da minha última resposta.
+  if (ult && ult.taxon.id !== meu?.taxon.id && tempo(ult.created_at) > visto) novos.push(tempo(ult.created_at));
+  for (const c of coms) if (c.user.id !== EU && tempo(c.created_at) > visto) novos.push(tempo(c.created_at));
+  const g = o.taxon?.iconic_taxon_name || '';
+  if (novos.length) return ['c', g, Math.max(...novos)];
+  if (!outros.length && o.quality_grade === 'needs_id') return ['s', g, o.id];
+  return null;
+}
+const grupoDe = g => g === 'Plantae' || g === 'Fungi' ? g : g && g !== 'Protozoa' && g !== 'Chromista' ? 'A' : '';
+function montaFila(manter) {
+  const f = $('#fila').value, g = $('#grupo').value;
+  fila = Object.entries(itens).filter(([id, i]) => i[0] === f && (!g || grupoDe(i[1]) === g) && !(mantidas[id] >= i[2]) && !naSaida(+id))
+    .sort((a, b) => b[1][2] - a[1][2]).map(([id]) => +id);
+  const k = manter ? fila.indexOf(manter) : -1;
+  pos = k >= 0 ? k : Math.min(pos, Math.max(0, fila.length - 1));
+}
+const guardaFila = () => { guarda.por('itens', itens); };
+async function varre(completa) {
+  if (varrendo) return;
+  varrendo = true; $('#atualizar').disabled = true;
+  const inicio = new Date(Date.now() - 120000).toISOString();
+  const desde = !completa && varredura, novos = {}, vistos = new Set();
+  let lidas = 0;
+  $('#prog').hidden = false; $('#prog').textContent = desde ? 'Procurando novidades...' : 'Lendo as suas observações pela primeira vez...';
+  const trilha = async qg => {
+    for (let abaixo = 0; ;) {
+      const q = new URLSearchParams({ user_id: EU, per_page: 200, order_by: 'id', order: 'desc', fields: CAMPOS });
+      if (qg) q.set('quality_grade', qg);
+      if (abaixo) q.set('id_below', abaixo);
+      if (desde) q.set('updated_since', desde);
+      const r = (await api('/observations?' + q, { base: API2 })).results;
+      for (const o of r) { vistos.add(o.id); const c = classifica(o); if (c) novos[o.id] = c; }
+      lidas += r.length;
+      $('#prog').textContent = `${lidas.toLocaleString('pt-BR')} observações lidas...`;
+      if (r.length < 200) return;
+      abaixo = r.at(-1).id; await dorme(700);
+    }
+  };
+  try {
+    await Promise.all(desde ? [trilha('')] : ['needs_id', 'casual', 'research'].map(trilha));
+    if (desde) for (const id of vistos) delete itens[id]; else itens = {};
+    Object.assign(itens, novos);
+    varredura = inicio; guardaFila(); guarda.por('varredura', inicio);
+    $('#prog').hidden = true;
+    const atual = fila[pos]; montaFila(atual); if (fila[pos] !== atual || !atual) mostra(); else pintaBarra();
+  } catch (e) { $('#prog').textContent = 'A leitura parou: ' + e.message + ' Toque em Atualizar para tentar de novo.'; if (!fila.length) mostra(); }
+  varrendo = false; $('#atualizar').disabled = false;
+}
+
+// ---------- observação ----------
+const cache = new Map(), visao = new Map();
+let atual = null, vez = 0;
+const pega = id => {
+  if (!cache.has(id)) {
+    cache.set(id, api(`/observations/${id}?locale=pt-BR&preferred_place_id=6878`).then(r => r.results[0]).catch(e => { cache.delete(id); throw e; }));
+    if (cache.size > 40) cache.delete(cache.keys().next().value);
+  }
+  return cache.get(id);
+};
+const familiaDe = t => t ? t.rank === 'family' ? t.name : t.ancestors?.find(a => a.rank === 'family')?.name || '' : '';
+const familias = o => [...new Set([o.taxon, ...o.identifications.filter(i => i.current).map(i => i.taxon)].map(familiaDe).filter(Boolean))];
+function especialista(login, fams) {
+  for (const f of fams) { const k = ESPECIALISTAS[f]?.[login]; if (k) return `Especialista em ${f} (${k}º do Brasil)`; }
+  return '';
+}
+const idsAtuais = o => o.identifications.filter(i => i.current && !i.hidden);
+const meuId = o => idsAtuais(o).find(i => i.user.id === EU);
+const ultimaDeOutro = o => idsAtuais(o).filter(i => i.user.id !== EU).reduce((a, i) => !a || tempo(i.created_at) > tempo(a.created_at) ? i : a, null);
+const alvo = o => { const u = ultimaDeOutro(o); return u && u.taxon.id !== meuId(o)?.taxon.id ? u : null; };
+
+async function mostra() {
+  const minha = ++vez, id = fila[pos], tela = $('#tela');
+  atual = null; $('#barra').hidden = true;
+  if (!id) {
+    tela.replaceChildren(h('div', { className: 'vazio' }, h('h1', {}, varrendo ? 'Montando a fila' : 'Nada nesta fila'),
+      h('p', { className: 'mute' }, varrendo ? 'A primeira leitura passa por todas as suas observações e leva menos de um minuto.' : 'Troque a fila ou o grupo acima, ou toque em Atualizar para buscar novidades.')));
+    return;
+  }
+  tela.replaceChildren(h('div', { className: 'vazio mute' }, 'Abrindo a observação...'));
+  let o;
+  try { o = await pega(id); } catch (e) {
+    if (minha === vez) tela.replaceChildren(h('div', { className: 'vazio' }, h('p', { className: 'erro' }, e.message), h('button', { on: { click: mostra } }, 'Tentar de novo')));
+    return;
+  }
+  if (minha !== vez) return;
+  if (!o) { delete itens[id]; guardaFila(); montaFila(); return mostra(); }
+  atual = o; scrollTo(0, 0); pinta(o); pintaBarra();
+  if (fila[pos + 1]) pega(fila[pos + 1]).then(p => p?.photos[0] && (new Image().src = foto(p.photos[0].url, 'large'))).catch(() => {});
+}
+function pinta(o) {
+  const n = o.photos.length, conta = h('span', { className: 'conta' }, `1 de ${n}`);
+  const trilho = h('div', { className: 'trilho', on: { scroll: () => { conta.textContent = `${Math.round(trilho.scrollLeft / trilho.clientWidth) + 1} de ${n}`; } } },
+    o.photos.map((p, k) => h('button', { 'aria-label': `Ampliar foto ${k + 1}`, on: { click: () => amplia(p) } }, h('img', { src: foto(p.url, 'large'), alt: `Foto ${k + 1} de ${n}`, loading: k ? 'lazy' : 'eager' }))));
+  const anda = d => trilho.scrollBy({ left: d * trilho.clientWidth });
+  const fams = familias(o), meu = meuId(o);
+  const linha = i => {
+    const e = i.user.id === EU ? '' : especialista(i.user.login, fams);
+    return h('div', { className: 'id' + (i.current ? '' : ' velha') },
+      h('div', {}, h('div', {}, nome(i.taxon), h('span', { className: 'mute' }, ' ' + rank(i.taxon.rank) + (i.current ? '' : ', retirada'))),
+        h('div', { className: 'mute' }, `${i.user.id === EU ? 'Você' : '@' + i.user.login}, ${dia(i.created_at)}`), e && h('div', { className: 'esp' }, e)),
+      i.current && i.user.id !== EU && i.taxon.id !== meu?.taxon.id && h('button', { on: { click: () => concorda(o, i) } }, 'Concordar'),
+      i.body && h('div', { className: 'txt' }, limpa(i.body)));
+  };
+  const linhaCom = c => h('div', { className: 'id' }, h('div', { className: 'mute' }, `${c.user.id === EU ? 'Você' : '@' + c.user.login} comentou, ${dia(c.created_at)}`), h('div', { className: 'txt' }, limpa(c.body)));
+  const conversa = [...o.identifications.filter(i => !i.hidden && i.taxon).map(i => [i.created_at, linha(i)]), ...o.comments.filter(c => !c.hidden).map(c => [c.created_at, linhaCom(c)])].sort((a, b) => tempo(b[0]) - tempo(a[0])).map(x => x[1]);
+  const ia = h('div', {});
+  $('#tela').replaceChildren(
+    h('div', { className: 'fotos' }, n ? trilho : h('div', { className: 'vazio', style: 'color:#fff' }, 'Esta observação não tem foto.'), n > 1 && [conta,
+      h('button', { className: 'seta', style: 'left:8px', 'aria-label': 'Foto anterior', on: { click: () => anda(-1) } }, '‹'), h('button', { className: 'seta', style: 'right:8px', 'aria-label': 'Próxima foto', on: { click: () => anda(1) } }, '›')]),
+    h('div', { className: 'painel' },
+      h('h1', {}, o.taxon ? nome(o.taxon) : 'Sem nome'),
+      h('p', { className: 'mute' }, [o.taxon?.preferred_common_name, rank(o.taxon?.rank), fams[0]].filter(Boolean).join(' · ')),
+      h('p', { className: 'mute' }, `${o.place_guess || 'Sem local'} · ${dia(o.observed_on)}${o.captive ? ' · cultivada' : ''}`),
+      h('p', {}, h('a', { href: `${SITE}/observations/${o.id}`, target: '_blank', rel: 'noopener' }, 'Abrir no iNat'), h('span', { className: 'mute' }, `  ${pos + 1} de ${fila.length} na fila`)),
+      o.description && h('p', {}, limpa(o.description)),
+      h('h2', {}, 'Identificações e comentários'), conversa,
+      h('h2', {}, 'Sugestões da IA do iNat'), ia));
+  pintaIA(o, ia);
+}
+async function pintaIA(o, caixa) {
+  if (!o.photos.length) return caixa.replaceChildren(h('p', { className: 'mute' }, 'Sem foto para a IA analisar.'));
+  if (!conectado()) return caixa.replaceChildren(h('p', { className: 'mute' }, 'Conecte a sua conta para ver as sugestões.'));
+  caixa.replaceChildren(h('p', { className: 'mute' }, 'Consultando a IA...'));
+  try {
+    if (!visao.has(o.id)) visao.set(o.id, api(`/computervision/score_observation/${o.id}?locale=pt-BR&preferred_place_id=6878`).catch(e => { visao.delete(o.id); throw e; }));
+    const r = await visao.get(o.id), ca = r.common_ancestor;
+    caixa.replaceChildren(...[ca?.taxon && { ...ca, comum: true }, ...(r.results || []).slice(0, 6)].filter(s => s?.taxon).map(s =>
+      linhaTaxon(s.taxon, s.comum ? 'grupo em comum' : `${Math.round(s.combined_score)}%${s.frequency_score ? ' · esperada na região' : ''}`, () => confirmaNome(o, s.taxon, true))));
+    if (!caixa.childElementCount) caixa.append(h('p', { className: 'mute' }, 'A IA não trouxe sugestões.'));
+  } catch (e) { caixa.replaceChildren(h('p', { className: 'erro' }, e.message)); }
+}
+const linhaTaxon = (t, extra, clique) => h('button', { className: 'tx', on: { click: clique } },
+  t.default_photo?.square_url ? h('img', { src: t.default_photo.square_url, alt: '', loading: 'lazy' }) : h('span', { className: 'sem' }),
+  h('span', {}, nome(t), h('br'), h('span', { className: 'mute' }, [t.preferred_common_name, rank(t.rank)].filter(Boolean).join(' · '))), h('span', { className: 'mute' }, extra || ''));
+function amplia(p) {
+  const d = $('#lupa'), img = h('img', { src: foto(p.url, 'original'), alt: 'Foto ampliada', on: { click: () => img.classList.toggle('z') } });
+  d.replaceChildren(h('button', { on: { click: () => d.close() } }, 'Fechar'), h('div', {}, img)); d.showModal();
+}
+function pintaBarra() {
+  const b = $('#barra'), o = atual; if (!o) return;
+  const a = alvo(o), confirmar = $('#fila').value === 'c';
+  b.replaceChildren(...[
+    h('button', { disabled: pos === 0, 'aria-label': 'Observação anterior', on: { click: () => vai(-1) } }, '‹'),
+    h('button', { on: { click: () => comenta(o) } }, 'Comentar'),
+    h('button', { className: a ? '' : 'go', on: { click: () => sugere(o) } }, a ? 'Outro nome' : 'Sugerir nome'),
+    confirmar && h('button', { title: 'Tira da fila sem enviar nada ao iNat', on: { click: () => dispensa(o) } }, 'Manter'),
+    a && h('button', { className: 'go largo', on: { click: () => concorda(o, a) } }, 'Concordar: ', nome(a.taxon)),
+    h('button', { disabled: pos >= fila.length - 1, 'aria-label': 'Próxima observação', on: { click: () => vai(1) } }, '›')].filter(Boolean));
+  b.hidden = false;
+}
+const vai = d => { const p = pos + d; if (p >= 0 && p < fila.length) { pos = p; mostra(); } };
+function dispensa(o) {
+  mantidas[o.id] = itens[o.id]?.[2] || Date.now(); guarda.por('mantidas', mantidas);
+  montaFila(); mostra();
+  aviso('Fora da fila. Nada foi enviado ao iNat.', { texto: 'Desfazer', faz: () => { delete mantidas[o.id]; guarda.por('mantidas', mantidas); montaFila(o.id); mostra(); } });
+}
+
+// ---------- janelas ----------
+const janela = (...kids) => { const d = $('#dlg'); d.replaceChildren(...kids.flat().filter(Boolean)); if (!d.open) d.showModal(); };
+const fecha = () => $('#dlg').close();
+const pedeConta = () => { if (conectado()) return false; abreConta(); return true; };
+const concorda = (o, i) => { if (!pedeConta()) poeNaSaida(o, { taxon: i.taxon }); };
+function sugere(o) {
+  if (pedeConta()) return;
+  const lista = h('div', {}); let t, pedido = 0;
+  const campo = h('input', { type: 'search', placeholder: 'Nome científico ou popular', autocomplete: 'off', 'aria-label': 'Nome', on: { input: () => {
+    clearTimeout(t); const q = campo.value.trim(), eu = ++pedido;
+    if (q.length < 2) return lista.replaceChildren();
+    t = setTimeout(async () => {
+      try {
+        const r = await api('/taxa/autocomplete?' + new URLSearchParams({ q, per_page: 12, locale: 'pt-BR', preferred_place_id: 6878, is_active: true }));
+        if (eu !== pedido) return;
+        lista.replaceChildren(...r.results.map(x => linhaTaxon(x, x.matched_term && x.matched_term !== x.name && x.matched_term !== x.preferred_common_name ? `por "${x.matched_term}"` : '', () => confirmaNome(o, x, false))));
+        if (!r.results.length) lista.append(h('p', { className: 'mute' }, 'O iNat não tem esse nome.'));
+      } catch (e) { if (eu === pedido) lista.replaceChildren(h('p', { className: 'erro' }, e.message)); }
+    }, 300);
+  } } });
+  janela(h('h2', {}, 'Sugerir nome'), campo, lista, h('div', { className: 'fim' }, h('button', { on: { click: fecha } }, 'Cancelar'))); campo.focus();
+}
+function confirmaNome(o, t, daIA) {
+  if (pedeConta()) return;
+  if (meuId(o)?.taxon.id === t.id) { if ($('#dlg').open) fecha(); return aviso('Esse já é o seu nome atual nesta observação.'); }
+  // Nome mais amplo que o de alguém: o iNat precisa saber se é discordância ou só cautela.
+  const acima = idsAtuais(o).filter(i => i.user.id !== EU && i.taxon.id !== t.id && i.taxon.ancestor_ids?.includes(t.id));
+  const disc = h('input', { type: 'checkbox' }), texto = h('textarea', { placeholder: 'Comentário (opcional)', 'aria-label': 'Comentário' });
+  janela(h('h2', {}, 'Identificar como ', nome(t), '?'),
+    meuId(o) && h('p', { className: 'mute' }, 'Substitui o seu nome atual: ', nome(meuId(o).taxon), '.'),
+    acima.length > 0 && h('label', { className: 'c' }, disc, h('span', {}, 'Discordo de ', nome(acima[0].taxon), `, sugerido por @${acima[0].user.login}`)),
+    texto, h('div', { className: 'fim' }, h('button', { on: { click: fecha } }, 'Cancelar'),
+      h('button', { className: 'go', on: { click: () => { fecha(); poeNaSaida(o, { taxon: t, ia: daIA, texto: texto.value.trim(), ...(acima.length ? { discordo: disc.checked } : {}) }); } } }, 'Enviar')));
+}
+function comenta(o) {
+  if (pedeConta()) return;
+  const a = alvo(o), outros = [...o.comments.filter(c => c.user.id !== EU && !c.hidden), ...idsAtuais(o).filter(i => i.user.id !== EU)].sort((x, y) => tempo(y.created_at) - tempo(x.created_at));
+  const q = outros[0] ? ', @' + outros[0].user.login : '';
+  const prontas = [`Obrigado${q}!`, `Obrigado pela correção${q}! Não conhecia essa diferença; vou olhar com mais atenção nas próximas.`, 'É um registro antigo, não tenho mais fotos.', `Thank you${q}!`, "These are old pictures, I don't have more."];
+  const texto = h('textarea', { 'aria-label': 'Comentário', placeholder: 'Escreva o comentário' }), junto = h('input', { type: 'checkbox' });
+  janela(h('h2', {}, 'Comentar'), h('div', { className: 'chips' }, prontas.map(p => h('button', { on: { click: () => { texto.value = (texto.value.trim() + ' ' + p).trim(); texto.focus(); } } }, p))), texto,
+    a && h('label', { className: 'c' }, junto, h('span', {}, 'Concordar também com ', nome(a.taxon))),
+    h('div', { className: 'fim' }, h('button', { on: { click: fecha } }, 'Cancelar'),
+      h('button', { className: 'go', on: { click: () => { const v = texto.value.trim(); if (!v) return texto.focus(); fecha(); poeNaSaida(o, { comentario: v, ...(junto.checked ? { taxon: a.taxon } : {}) }); } } }, 'Enviar')));
+}
+function abreConta() {
+  if (conectado()) {
+    const i = jwtInfo(guarda.ler('jwt', '') || '');
+    return janela(h('h2', {}, 'Conta do iNat'), h('p', {}, guarda.ler('oauth') ? 'Conectado. A chave do dia é renovada sozinha.' : `Conectado com a chave do dia, até ${i ? new Date(i.exp * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'ela vencer'}.`),
+      h('div', { className: 'fim' }, h('button', { on: { click: () => { guarda.tirar('jwt'); guarda.tirar('oauth'); visao.clear(); fecha(); pintaConta(); if (atual) pinta(atual); } } }, 'Desconectar'), h('button', { className: 'go', on: { click: fecha } }, 'Fechar')));
+  }
+  const campo = h('input', { type: 'password', autocomplete: 'off', placeholder: 'Cole a chave aqui', 'aria-label': 'Chave do dia' }), erro = h('p', { className: 'erro' });
+  janela(h('h2', {}, 'Conectar ao iNat'),
+    CLIENT_ID && [h('button', { className: 'go', style: 'width:100%', on: { click: entrar } }, 'Entrar com iNaturalist'), h('p', { className: 'mute' }, 'Ou use a chave do dia:')],
+    h('p', {}, h('a', { href: SITE + '/users/api_token', target: '_blank', rel: 'noopener' }, 'Abrir a página da chave'), ', copiar tudo o que aparece e colar abaixo. Ela vale 24 horas e fica só neste aparelho.'),
+    campo, erro, h('div', { className: 'fim' }, h('button', { on: { click: fecha } }, 'Cancelar'), h('button', { className: CLIENT_ID ? '' : 'go', on: { click: async () => {
+      const k = campo.value.match(/[\w-]+\.[\w-]+\.[\w-]+/)?.[0], i = k && jwtInfo(k);
+      if (!vale(k)) { erro.textContent = 'Essa chave não vale ou já venceu. Abra a página e copie de novo.'; return; }
+      if (i.user_id !== EU) { erro.textContent = 'Essa chave é de outra conta do iNat.'; return; }
+      guarda.por('jwt', k); fecha(); pintaConta(); aviso('Conectado ao iNat.'); if (atual) pinta(atual); solta();
+    } } }, 'Conectar')));
+}
+const pintaConta = () => { $('#conta').textContent = conectado() ? 'Conta' : 'Conectar'; };
+
+// ---------- saída: espera o Desfazer e envia, um por vez ----------
+let saida = guarda.ler('saida', []), enviando = false;
+const naSaida = id => saida.some(s => s.obs === id);
+const guardaSaida = () => guarda.por('saida', saida);
+function poeNaSaida(o, acao) {
+  const s = { chave: Date.now() + '-' + o.id, obs: o.id, quando: Date.now() + ESPERA, item: itens[o.id] || null, ia: !!acao.ia, texto: acao.texto || '', comentario: acao.comentario || '', discordo: acao.discordo, taxon: acao.taxon ? { id: acao.taxon.id, name: acao.taxon.name } : null };
+  saida.push(s); guardaSaida(); montaFila(); mostra(); pintaSaida(); setTimeout(solta, ESPERA + 50);
+}
+function desfaz(s) {
+  if (s.enviando) return;
+  saida = saida.filter(x => x !== s); guardaSaida(); montaFila(s.obs); mostra(); pintaSaida();
+}
+async function solta() {
+  if (enviando) return;
+  const s = saida.find(x => !x.erro && x.quando <= Date.now()); if (!s) return;
+  enviando = s.enviando = true; pintaSaida();
+  try {
+    // Relê antes de enviar: se já está lá (envio anterior sem resposta), não repete.
+    cache.delete(s.obs);
+    const o = await pega(s.obs);
+    if (!o) throw new Error('A observação não existe mais no iNat.');
+    if (s.comentario && !o.comments.some(c => c.user.id === EU && limpa(c.body) === s.comentario))
+      await api('/comments', { metodo: 'POST', corpo: { comment: { parent_type: 'Observation', parent_id: s.obs, body: s.comentario } } });
+    if (s.taxon && meuId(o)?.taxon.id !== s.taxon.id)
+      await api('/identifications', { metodo: 'POST', corpo: { identification: { observation_id: s.obs, taxon_id: s.taxon.id, ...(s.texto ? { body: s.texto } : {}), ...(s.ia ? { vision: true } : {}), ...(s.discordo === undefined ? {} : { disagreement: s.discordo }) } } });
+    saida = saida.filter(x => x !== s); delete itens[s.obs]; guardaFila();
+  } catch (e) { s.erro = e instanceof TypeError ? 'Sem conexão com o iNat.' : e.message; }
+  delete s.enviando; enviando = false; cache.delete(s.obs); guardaSaida(); pintaSaida(); solta();
+}
+let avisos = [];
+function aviso(texto, botao) { const a = { texto, botao }; avisos = [a]; pintaSaida(); setTimeout(() => { avisos = avisos.filter(x => x !== a); pintaSaida(); }, ESPERA); }
+function pintaSaida() {
+  const linhas = avisos.map(a => h('div', {}, a.texto, a.botao && h('button', { on: { click: () => { avisos = []; a.botao.faz(); pintaSaida(); } } }, a.botao.texto)));
+  const erros = saida.filter(s => s.erro), vivos = saida.filter(s => !s.erro), s = vivos.at(-1);
+  if (erros.length) linhas.push(h('div', {}, `${erros.length === 1 ? '1 envio falhou' : erros.length + ' envios falharam'}. ${erros[0].erro}`,
+    h('button', { on: { click: () => { for (const x of erros) { delete x.erro; x.quando = 0; } guardaSaida(); pintaSaida(); solta(); } } }, 'Reenviar'),
+    h('button', { on: { click: () => desfaz(erros[0]) } }, 'Descartar')));
+  if (s) linhas.push(h('div', {}, h('span', {}, s.enviando ? 'Enviando ' : 'Vou enviar ', s.taxon ? h('i', {}, s.taxon.name) : 'o comentário', vivos.length > 1 ? ` (mais ${vivos.length - 1})` : ''), !s.enviando && h('button', { on: { click: () => desfaz(s) } }, 'Desfazer')));
+  $('#aviso').replaceChildren(...linhas);
+}
+
+// ---------- início ----------
+for (const id of ['fila', 'grupo']) {
+  const v = guarda.ler(id); if (v !== null && v !== undefined) $('#' + id).value = v;
+  $('#' + id).addEventListener('change', e => { guarda.por(id, e.target.value); pos = 0; montaFila(); mostra(); });
+}
+$('#atualizar').addEventListener('click', () => varre(false));
+$('#conta').addEventListener('click', abreConta);
+document.addEventListener('keydown', e => {
+  if (!atual || $('#dlg').open || $('#lupa').open || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase(), a = alvo(atual);
+  if (k === 'arrowright') vai(1); else if (k === 'arrowleft') vai(-1);
+  else if (k === 'c' && a) concorda(atual, a); else if (k === 's') { e.preventDefault(); sugere(atual); } else if (k === 'm') { e.preventDefault(); comenta(atual); }
+});
+(async () => {
+  await voltaDoLogin();
+  pintaConta(); montaFila();
+  // Relê tudo uma vez por semana, para tirar da fila o que foi apagado no iNat.
+  const velha = !varredura || Date.now() - Date.parse(guarda.ler('completa', 0) || 0) > 7 * 864e5;
+  const v = varre(velha).then(() => { if (velha && !$('#prog').textContent.startsWith('A leitura parou')) guarda.por('completa', new Date().toISOString()); });
+  mostra(); pintaSaida(); solta(); await v;
+})();
+}
+</script>
+</body>
+</html>
