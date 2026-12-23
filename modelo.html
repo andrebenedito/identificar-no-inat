@@ -70,7 +70,7 @@ dialog h2{margin:0 0 10px;font-size:20px}
 dialog input:not([type=checkbox]),dialog textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft);min-height:46px}
 dialog textarea{min-height:104px}.grade+h3{margin-top:18px}
 label.c{display:flex;gap:10px;align-items:center;min-height:44px}label.c input{width:22px;height:22px;flex:none}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{font-size:14.5px;text-align:left}.chips [aria-pressed=true]{background:var(--go);color:var(--goink);border-color:var(--go)}.passos{list-style:none;padding:0;margin:8px 0;line-height:1.8}
+.registro{height:45vh;font:12.5px/1.5 ui-monospace,Menlo,monospace;white-space:pre;overflow:auto}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{font-size:14.5px;text-align:left}.chips [aria-pressed=true]{background:var(--go);color:var(--goink);border-color:var(--go)}.passos{list-style:none;padding:0;margin:8px 0;line-height:1.8}
 .fim{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;background:var(--bg);justify-content:space-between;align-items:center}.topo h2{margin:0}
 #lupa{width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:0;background:#000}
@@ -90,7 +90,7 @@ dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;bac
 <header id="cabeca">
 <select id="fila" aria-label="Status"></select>
 <select id="val" aria-label="Validação"><option value="n">Ainda não validei</option><option value="j">Já validei</option><option value="">Validadas ou não</option></select>
-<button id="abre" aria-expanded="false" aria-controls="filtros">Filtros</button><button id="atualizar">Atualizar</button><button id="conta">Conectar</button><button id="galhas">Galhas</button><button id="ajuda">Atalhos</button>
+<button id="abre" aria-expanded="false" aria-controls="filtros">Filtros</button><button id="atualizar">Atualizar</button><button id="conta">Conectar</button><button id="galhas">Galhas</button><button id="erros">Erros</button><button id="ajuda">Atalhos</button>
 <div id="filtros">
 <select id="grupo" aria-label="Grupo"><option value="Plantae">Plantas</option><option value="Fungi">Fungos</option><option value="A">Animais</option><option value="">Todos os grupos</option></select>
 <select id="nivel" aria-label="Nível da identificação"></select>
@@ -113,7 +113,7 @@ dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;bac
 // ---------- configuração ----------
 // ID do aplicativo cadastrado em https://www.inaturalist.org/oauth/applications (não é segredo).
 // Vazio = o app só oferece a chave do dia.
-const CLIENT_ID = '';
+const CLIENT_ID = '', VERSAO = '/*VERSAO*/';
 const EU = 2049494;                       // andrebenedito
 const API = 'https://api.inaturalist.org/v1', API2 = 'https://api.inaturalist.org/v2', SITE = 'https://www.inaturalist.org';
 const ESPERA = 6000;                      // tempo do Desfazer, em ms
@@ -189,6 +189,27 @@ async function voltaDoLogin() {
 }
 
 // ---------- API ----------
+// ---------- registro de erros ----------
+// Fica só neste aparelho. Guarda hora, pedido e resultado; nunca a chave nem o texto dos comentários.
+let registro = guarda.ler('registro', []);
+function anota1(que, dados = {}) {
+  registro = [...registro, { hora: Date.now(), que: String(que).slice(0, 300), ...dados }].slice(-200);
+  guarda.por('registro', registro);
+}
+const sinal = texto => { const e = $('#abrindo'); if (e) e.textContent = texto; }; // só aparece enquanto a observação não abriu
+addEventListener('error', e => { if (e.target instanceof HTMLImageElement) anota1('foto não carregou', { pedido: e.target.src.split('?')[0].slice(0, 160) }); else if (e.message) anota1('erro do app: ' + e.message, { pedido: 'linha ' + e.lineno }); }, true);
+addEventListener('unhandledrejection', e => anota1('erro do app: ' + (e.reason?.message || e.reason)));
+document.addEventListener('securitypolicyviolation', e => anota1('bloqueado pela página: ' + e.violatedDirective, { pedido: e.blockedURI.split('?')[0].slice(0, 160) }));
+function abreRegistro() {
+  const linhas = registro.map(e => [new Date(e.hora).toLocaleString('pt-BR'), e.que, e.status && 'código ' + e.status, e.pedido, e.ms !== undefined && (e.ms / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' s', e.tentativa > 1 && 'tentativa ' + e.tentativa].filter(Boolean).join(' | '));
+  const texto = [`Identificar no iNat, versão ${VERSAO}`, navigator.userAgent, `Agora: ${new Date().toLocaleString('pt-BR')} | ${navigator.onLine ? 'com' : 'sem'} internet | observação ${fila[pos] || 'nenhuma'}`, `${linhas.length} registros`, '', ...linhas].join('\n');
+  const campo = h('textarea', { readOnly: true, className: 'registro', 'aria-label': 'Registro de erros', value: texto }), estado = h('p', { className: 'mute', role: 'status' });
+  janela(h('div', { className: 'fim topo' }, h('h2', {}, 'Registro de erros'), h('button', { on: { click: fecha } }, 'Fechar')),
+    h('p', { className: 'mute' }, linhas.length ? 'Pedidos que falharam ou demoraram mais de 5 segundos. O mais novo fica no fim.' : 'Nenhum erro até agora.'), campo,
+    h('div', { className: 'fim pe' }, estado, h('button', { on: { click: () => { registro = []; guarda.por('registro', registro); abreRegistro(); } } }, 'Limpar'),
+      h('button', { className: 'go', on: { click: async () => { try { await navigator.clipboard.writeText(texto); } catch { campo.select(); estado.textContent = 'Não consegui copiar. O texto está selecionado: copie você.'; return; } estado.textContent = 'Copiado.'; } } }, 'Copiar')));
+  $('#dlg').scrollTop = 0; campo.scrollTop = campo.scrollHeight;
+}
 async function api(caminho, { metodo = 'GET', corpo, base = API } = {}) {
   for (let t = 0; ; t++) {
     const k = await chave();
@@ -196,11 +217,25 @@ async function api(caminho, { metodo = 'GET', corpo, base = API } = {}) {
     const cab = { Accept: 'application/json' };
     if (k) cab.Authorization = k;
     if (corpo) cab['Content-Type'] = 'application/json';
-    const r = await fetch(base + caminho, { method: metodo, headers: cab, body: corpo && JSON.stringify(corpo) });
-    if (r.ok) return r.json();
+    // Um pedido que fica sem resposta não pode prender a tela: há um prazo, e a leitura é refeita.
+    const prazo = metodo !== 'GET' || caminho.includes('per_page=200') ? 40000 : 9000, corta = new AbortController(), alarme = setTimeout(() => corta.abort(), prazo), t0 = Date.now();
+    const nota = (que, extra = {}) => anota1(que, { pedido: `${metodo} ${base.slice(-2)}${caminho.split('?')[0]}`, ms: Date.now() - t0, tentativa: t + 1, ...extra });
+    let r, dados;
+    try {
+      r = await fetch(base + caminho, { method: metodo, headers: cab, body: corpo && JSON.stringify(corpo), signal: corta.signal });
+      if (r.ok) dados = await r.json();
+    } catch (e) {
+      const venceu = corta.signal.aborted;
+      nota(venceu ? 'sem resposta no prazo' : e instanceof TypeError ? 'sem conexão' : 'resposta inválida: ' + e.message);
+      if (metodo === 'GET' && t < 3) { sinal(venceu ? 'O iNat não respondeu. Tentando de novo...' : 'Sem conexão com o iNat. Tentando de novo...'); await dorme(1000 * (t + 1)); continue; }
+      if (!venceu) throw e;
+      throw new Error(metodo === 'GET' ? 'O iNat não respondeu depois de quatro tentativas.' : 'O iNat não respondeu. Confira lá se o envio chegou antes de repetir.');
+    } finally { clearTimeout(alarme); }
+    if (r.ok) { if (Date.now() - t0 > 5000) nota('resposta lenta', { status: r.status }); return dados; }
+    nota('erro', { status: r.status });
     if (r.status === 401 && t === 0 && k) { guarda.tirar('jwt'); pintaConta(); if (guarda.ler('oauth')) continue; }
     // só leitura é repetida sozinha: repetir um envio poderia duplicar
-    if (metodo === 'GET' && (r.status === 429 || r.status >= 500) && t < 3) { await dorme(2000 * (t + 1)); continue; }
+    if (metodo === 'GET' && (r.status === 429 || r.status >= 500) && t < 3) { const s = r.status === 429 ? 5 * (t + 1) : 2 * (t + 1); sinal(`${r.status === 429 ? 'O iNat pediu para esperar, porque recebeu pedidos demais.' : `O iNat está com problema (erro ${r.status}).`} Tento de novo em ${s} segundos...`); await dorme(s * 1000); continue; }
     throw Object.assign(new Error(r.status === 401 ? 'A chave do iNat venceu. Conecte de novo.' : 'O iNat respondeu com erro ' + r.status + '.'), { status: r.status });
   }
 }
@@ -374,7 +409,7 @@ async function mostra() {
       h('p', { className: 'mute' }, varrendo ? 'A primeira leitura passa por todas as suas observações e leva menos de um minuto.' : 'Troque a fila ou o grupo acima, ou toque em Atualizar para buscar novidades.')));
     return;
   }
-  tela.replaceChildren(h('div', { className: 'vazio mute' }, 'Abrindo a observação...'));
+  tela.replaceChildren(h('div', { className: 'vazio mute', id: 'abrindo', role: 'status' }, 'Abrindo a observação...'));
   let o;
   try { o = await pega(id); } catch (e) {
     if (minha === vez) tela.replaceChildren(h('div', { className: 'vazio' }, h('p', { className: 'erro' }, e.message), h('button', { on: { click: mostra } }, 'Tentar de novo')));
@@ -467,7 +502,7 @@ function juntaNomes(obs, o) {
   return { regiao: estado ? lugares[estado][0] : '', cidade: cidade ? lugares[cidade][0] : '', perto: l.filter(n => n.estado), longe: l.filter(n => !n.estado) };
 }
 async function pintaMeus(o, caixa, escolhida) {
-  const linhagem = [...(o.taxon?.ancestors || []), o.taxon].filter(Boolean), doOutro = ultimaDeOutro(o)?.taxon;
+  const linhagem = linhagemLocal(o), doOutro = ultimaDeOutro(o)?.taxon;
   const fam = linhagem.find(t => t.rank === 'family') || (doOutro && [...(doOutro.ancestors || []), doOutro].find(t => t.rank === 'family'));
   // Sem família definida: usa o grupo mais específico que houver abaixo de classe; senão, André escolhe.
   const grupo = escolhida || fam?.id || (o.taxon?.rank_level < 50 ? o.taxon.id : 0);
@@ -714,12 +749,17 @@ function comenta(o, inicial = '', pessoa = null) { // pessoa: especialista a que
 // ---------- pedir ajuda a um especialista ----------
 // Quem mais identifica o grupo no Brasil, segundo o iNat. Ser quem mais identifica não garante título, só prática no grupo.
 // O iNat não manda os ancestrais no nome da observação, só nos nomes das identificações.
-async function linhagemDe(o) {
+function linhagemLocal(o) {
   if (!o.taxon) return [];
   for (const { taxon: t } of o.identifications) {
     const l = [...(t?.ancestors || []), t].filter(Boolean), k = l.findIndex(x => x.id === o.taxon.id);
     if (k >= 0 && (k > 0 || o.taxon.rank === 'kingdom')) return l.slice(0, k + 1);
   }
+  return [...(o.taxon.ancestors || []), o.taxon];
+}
+async function linhagemDe(o) {
+  const l = linhagemLocal(o);
+  if (l.length > 1 || !o.taxon || o.taxon.rank === 'kingdom') return l;
   const t = (await api('/taxa/' + o.taxon.id)).results[0];
   return [...(t?.ancestors || []), t].filter(Boolean);
 }
@@ -950,6 +990,7 @@ async function anthropic(caminho, corpo, k = guarda.ler('ia')) {
   const r = await fetch(IA + caminho, { method: corpo ? 'POST' : 'GET', body: corpo && JSON.stringify(corpo), headers: { 'x-api-key': k, 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true', ...(corpo ? { 'content-type': 'application/json', 'anthropic-beta': 'server-side-fallback-2026-07-01' } : {}) } });
   if (r.ok) return r.json();
   const m = (await r.json().catch(() => null))?.error?.message || '';
+  anota1('erro da Anthropic: ' + m, { pedido: caminho, status: r.status });
   throw new Error(r.status === 401 ? 'A Anthropic não aceitou a chave. Confira em Conta, Respostas com IA.' : /credit balance/i.test(m) ? 'A conta da Anthropic está sem créditos. Adicione créditos em platform.claude.com.'
     : r.status === 429 ? 'Limite de uso da Anthropic atingido. Tente de novo mais tarde ou confira o limite de gasto.' : r.status >= 500 ? 'A Anthropic está instável agora. Tente de novo em instantes.' : `A Anthropic respondeu com erro ${r.status}. ${m}`);
 }
@@ -1113,6 +1154,7 @@ function atalhos() {
   $('#dlg').scrollTop = 0;
 }
 $('#ajuda').addEventListener('click', atalhos);
+$('#erros').addEventListener('click', abreRegistro);
 $('#galhas').addEventListener('click', () => estudaGalhas());
 $('#validar').addEventListener('click', () => { if (atual) valida(atual); });
 $('#dobra').addEventListener('click', () => { guarda.por('oculta', !guarda.ler('oculta', false)); pintaDobra(); });
