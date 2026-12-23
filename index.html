@@ -92,6 +92,7 @@ dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;bac
 <select id="val" aria-label="Validação"><option value="n">Ainda não validei</option><option value="j">Já validei</option><option value="">Validadas ou não</option></select>
 <button id="abre" aria-expanded="false" aria-controls="filtros">Filtros</button><button id="atualizar">Atualizar</button><button id="conta">Conectar</button><button id="galhas">Galhas</button><button id="erros">Erros</button><button id="ajuda">Atalhos</button>
 <div id="filtros">
+<select id="ordem" aria-label="Ordem pela data da foto" hidden><option value="r">Mais recentes primeiro</option><option value="a">Mais antigas primeiro</option></select>
 <select id="grupo" aria-label="Grupo"><option value="Plantae">Plantas</option><option value="Fungi">Fungos</option><option value="A">Animais</option><option value="">Todos os grupos</option></select>
 <select id="nivel" aria-label="Nível da identificação"></select>
 <select id="familia" aria-label="Família"></select>
@@ -113,7 +114,7 @@ dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;bac
 // ---------- configuração ----------
 // ID do aplicativo cadastrado em https://www.inaturalist.org/oauth/applications (não é segredo).
 // Vazio = o app só oferece a chave do dia.
-const CLIENT_ID = '', VERSAO = '23/12/2026 09:12';
+const CLIENT_ID = '', VERSAO = '23/12/2026 09:28';
 const EU = 2049494;                       // andrebenedito
 const API = 'https://api.inaturalist.org/v1', API2 = 'https://api.inaturalist.org/v2', SITE = 'https://www.inaturalist.org';
 const ESPERA = 6000;                      // tempo do Desfazer, em ms
@@ -241,7 +242,7 @@ async function api(caminho, { metodo = 'GET', corpo, base = API } = {}) {
 }
 
 // ---------- fila ----------
-// itens: id -> [status, grupo, data da última novidade, grau, id da família, ids dos lugares, 1 se validada, nível do nome no iNat (rank_level; 0 = sem nome), 1 se cultivada, origem validada ('s', 'c' ou '')]. Um item pode ter mais de um status (ex.: 'dm').
+// itens: id -> [status, grupo, data da última novidade, grau, id da família, ids dos lugares, 1 se validada, nível do nome no iNat (rank_level; 0 = sem nome), 1 se cultivada, origem validada ('s', 'c' ou ''), dia e hora da foto no lugar]. Um item pode ter mais de um status (ex.: 'dm').
 const STATUS = { t: 'Todas as minhas observações', n: 'Falta validar a espécie', p: 'Tudo o que espera por mim', d: 'Sugestão diferente da minha', m: 'Comentário sem resposta', g: 'Discordam da minha espécie, sem dar outra', v: 'Já respondi, nomes ainda diferentes', s: 'Só a minha ID',
   wt: 'Falta validar a origem: todas', ws: 'Falta validar a origem: silvestres', wc: 'Falta validar a origem: cultivadas', wk: 'Origem já validada' };
 // As listas de origem são uma conferência à parte: não olham nem mudam a validação da espécie.
@@ -252,11 +253,11 @@ const NOMES = { '': ['Qualquer nível', () => true], x: ['Ainda sem espécie', n
   o: ['Só ordem, classe ou filo', n => n > 33 && n < 70], r: ['Só reino (Plantae, Fungi...)', n => n >= 70], n: ['Sem nome', n => !n] };
 const VALIDACAO = { n: 'Ainda não validei', j: 'Já validei', '': 'Validadas ou não' };
 const temStatus = (i, f) => f === 't' || (f === 'p' ? /[dm]/.test(i[0]) : i[0].includes(f));
-for (const k of ['itens', 'varredura', 'completa', 'itens2', 'varredura2', 'completa2', 'itens3', 'varredura3', 'completa3', 'itens4', 'varredura4', 'completa4', 'itens5', 'varredura5', 'completa5', 'itens6', 'varredura6', 'completa6', 'itens7', 'varredura7', 'completa7']) guarda.tirar(k); // formatos anteriores
-let itens = guarda.ler('itens8', {}), varredura = guarda.ler('varredura8', null);
+for (const k of ['itens', 'varredura', 'completa', 'itens2', 'varredura2', 'completa2', 'itens3', 'varredura3', 'completa3', 'itens4', 'varredura4', 'completa4', 'itens5', 'varredura5', 'completa5', 'itens6', 'varredura6', 'completa6', 'itens7', 'varredura7', 'completa7', 'itens8', 'varredura8', 'completa8']) guarda.tirar(k); // formatos anteriores
+let itens = guarda.ler('itens9', {}), varredura = guarda.ler('varredura9', null);
 let mantidas = guarda.ler('mantidas', {}); // id -> data da novidade que André já dispensou
 let fila = [], pos = 0, varrendo = false;
-const CAMPOS = '(id:!t,quality_grade:!t,captive:!t,place_ids:!t,tags:!t,taxon:(id:!t,rank_level:!t,iconic_taxon_name:!t,ancestor_ids:!t),identifications:(id:!t,current:!t,hidden:!t,body:!t,disagreement:!t,created_at:!t,user:(id:!t),taxon:(id:!t,ancestor_ids:!t)),comments:(id:!t,hidden:!t,created_at:!t,user:(id:!t)))';
+const CAMPOS = '(id:!t,quality_grade:!t,captive:!t,observed_on:!t,time_observed_at:!t,place_ids:!t,tags:!t,taxon:(id:!t,rank_level:!t,iconic_taxon_name:!t,ancestor_ids:!t),identifications:(id:!t,current:!t,hidden:!t,body:!t,disagreement:!t,created_at:!t,user:(id:!t),taxon:(id:!t,ancestor_ids:!t)),comments:(id:!t,hidden:!t,created_at:!t,user:(id:!t)))';
 const tempo = s => Date.parse(s) || 0;
 // Um nome mais genérico que o meu (o gênero da minha espécie, por exemplo) já concorda comigo: não há o que confirmar.
 const contem = (geral, meu) => geral.id === meu.id || !!meu.ancestor_ids?.includes(geral.id);
@@ -288,7 +289,7 @@ const ANTES_DA_TAG = Date.parse('2026-12-23T11:26:03Z');
 function classifica(o) {
   const ids = (o.identifications || []).filter(i => i.current && !i.hidden && i.taxon), coms = (o.comments || []).filter(c => !c.hidden);
   const meu = ids.find(i => i.user.id === EU), outros = ids.filter(i => i.user.id !== EU);
-  const visto = vistoEm({ identifications: ids, comments: coms }), onde = [o.quality_grade, [o.taxon?.id, ...(o.taxon?.ancestor_ids || [])].filter(Boolean), o.place_ids || [], validada(o) ? 1 : 0, o.taxon?.rank_level || 0, o.captive ? 1 : 0, tagOrigem(o)];
+  const visto = vistoEm({ identifications: ids, comments: coms }), onde = [o.quality_grade, [o.taxon?.id, ...(o.taxon?.ancestor_ids || [])].filter(Boolean), o.place_ids || [], validada(o) ? 1 : 0, o.taxon?.rank_level || 0, o.captive ? 1 : 0, tagOrigem(o), (o.time_observed_at || o.observed_on || '').slice(0, 16)];
   // Respondida: outra pessoa opinou e a última palavra é de André, dada antes de a tag existir. Conta como validada (escolha dele, 23/12/2026).
   const deles = Math.max(0, ...[...outros, ...coms.filter(c => c.user.id !== EU)].map(x => tempo(x.created_at))), resp = meu && deles && visto > deles && visto <= ANTES_DA_TAG ? 'r' : '';
   const ult = ultimaDiferente(outros, meu);
@@ -345,7 +346,13 @@ function montaFila(manter) {
   $('#familia').value = v.familia; $('#local').value = v.local;
   const ligados = ['nivel', 'familia', 'local', 'grau'].filter(k => v[k] !== '').length;
   $('#abre').textContent = ligados ? `Filtros (${ligados})` : 'Filtros'; $('#limpar').hidden = !ligados; pintaDobra();
-  fila = base.filter(([id, i]) => FILTROS.every(k => passa[k](i, id))).sort((a, b) => deOrigem(v.fila) ? b[0] - a[0] : b[1][2] - a[1][2]).map(([id]) => +id); // na origem, na ordem de envio: as do mesmo lugar ficam juntas
+  fila = base.filter(([id, i]) => FILTROS.every(k => passa[k](i, id))).sort((a, b) => b[1][2] - a[1][2]).map(([id]) => +id);
+  $('#ordem').hidden = !deOrigem(v.fila);
+  // Na origem, pela data e hora da foto: o mesmo passeio fica junto. Sem data vai para o fim.
+  if (deOrigem(v.fila)) {
+    const s = $('#ordem').value === 'a' ? 1 : -1, q = id => itens[id][10];
+    fila.sort((a, b) => !q(a) || !q(b) ? !q(a) - !q(b) : q(a) === q(b) ? s * (a - b) : q(a) < q(b) ? -s : s);
+  }
   const k = manter ? fila.indexOf(manter) : -1;
   pos = k >= 0 ? k : Math.min(pos, Math.max(0, fila.length - 1));
 }
@@ -356,7 +363,7 @@ function pintaDobra() {
   $('#cabeca').hidden = oculta; $('#dobra').setAttribute('aria-expanded', String(!oculta));
   $('#dobra').textContent = oculta ? '▼ ' + [escolhido('fila'), ...($('#fila').value === 'n' || modoOrigem() ? [] : [escolhido('val')]), escolhido('grupo'), ...extras].join(' · ') : '▲ Ocultar esta parte';
 }
-const guardaFila = () => { guarda.por('itens8', itens); };
+const guardaFila = () => { guarda.por('itens9', itens); };
 async function varre(completa) {
   if (varrendo) return;
   varrendo = true; $('#atualizar').disabled = true;
@@ -397,7 +404,7 @@ async function varre(completa) {
     await nomeia(novos);
     if (desde) for (const id of vistos) delete itens[id]; else itens = {};
     Object.assign(itens, novos);
-    varredura = inicio; guardaFila(); guarda.por('varredura8', inicio); if (!desde || (conectado() && !semAvisos)) guarda.por('avisosDesde', inicio);
+    varredura = inicio; guardaFila(); guarda.por('varredura9', inicio); if (!desde || (conectado() && !semAvisos)) guarda.por('avisosDesde', inicio);
     for (const id of vistos) cache.delete(id);
     confereValidacoes();
     $('#prog').hidden = !semAvisos; if (semAvisos) $('#prog').textContent = 'Não consegui buscar os comentários novos: ' + semAvisos + ' Toque em Atualizar para tentar de novo.';
@@ -411,7 +418,11 @@ const cache = new Map(), visao = new Map();
 let atual = null, vez = 0;
 const pega = id => {
   if (!cache.has(id)) {
-    cache.set(id, api(`/observations/${id}?locale=pt-BR&preferred_place_id=6878`).then(r => r.results[0]).catch(e => { cache.delete(id); throw e; }));
+    cache.set(id, api(`/observations/${id}?locale=pt-BR&preferred_place_id=6878`).then(r => {
+      const o = r.results[0]; // em algumas observações antigas o iNat omite listas vazias
+      if (o) for (const k of ['annotations', 'comments', 'identifications', 'faves', 'quality_metrics', 'photos', 'tags']) o[k] ||= [];
+      return o;
+    }).catch(e => { cache.delete(id); throw e; }));
     if (cache.size > 40) cache.delete(cache.keys().next().value);
   }
   return cache.get(id);
@@ -1238,6 +1249,8 @@ for (const id of FILTROS) {
     if (id === 'fila' && e.target.value === 't') { val.value = ''; guarda.por('val', ''); } else if (id === 'fila' && antes === 't' && !val.value) { val.value = 'n'; guarda.por('val', 'n'); }
     guarda.por(id, e.target.value); e.target.blur(); pos = 0; montaFila(); mostra(); });
 }
+$('#ordem').value = guarda.ler('ordem', 'r');
+$('#ordem').addEventListener('change', e => { guarda.por('ordem', e.target.value); e.target.blur(); pos = 0; montaFila(); mostra(); });
 $('#ant').addEventListener('click', () => vai(-1)); $('#prox').addEventListener('click', () => vai(1));
 $('#abre').addEventListener('click', e => e.currentTarget.setAttribute('aria-expanded', $('#filtros').classList.toggle('aberto')));
 $('#limpar').addEventListener('click', () => { for (const k of ['nivel', 'familia', 'local', 'grau']) { $('#' + k).value = ''; guarda.por(k, ''); } pos = 0; montaFila(); mostra(); });
@@ -1289,8 +1302,8 @@ document.addEventListener('keydown', e => {
   await voltaDoLogin();
   pintaConta(); montaFila();
   // Relê tudo uma vez por semana, para tirar da fila o que foi apagado no iNat.
-  const velha = !varredura || Date.now() - Date.parse(guarda.ler('completa8', 0) || 0) > 7 * 864e5;
-  const v = varre(velha).then(() => { if (velha && !$('#prog').textContent.startsWith('A leitura parou')) guarda.por('completa8', new Date().toISOString()); });
+  const velha = !varredura || Date.now() - Date.parse(guarda.ler('completa9', 0) || 0) > 7 * 864e5;
+  const v = varre(velha).then(() => { if (velha && !$('#prog').textContent.startsWith('A leitura parou')) guarda.por('completa9', new Date().toISOString()); });
   mostra(); pintaSaida(); solta(); await v;
 })();
 }
