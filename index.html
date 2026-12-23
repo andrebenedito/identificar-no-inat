@@ -45,6 +45,8 @@ p{margin:4px 0}.mute{color:var(--mute);font-size:14.5px}
 .esp{color:var(--esp);font-weight:650;font-size:14.5px}
 .tx{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 0;background:none}
 .tx img,.tx .sem{width:52px;height:52px;object-fit:cover;border-radius:8px;background:var(--soft)}
+h3{font-size:15px;margin:14px 0 4px;color:var(--mute);font-weight:650}.escolhe{display:flex;gap:8px;margin-bottom:4px}.escolhe>*{flex:1 1 50%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--soft)}
+.meus .tx{grid-template-columns:52px minmax(0,1fr);padding:6px 0}.mini,.usa{border:0;border-radius:8px;padding:0;background:none;text-align:left}.mini{height:52px}.mais{width:100%}
 footer{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--line);padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:6px;z-index:2}
 footer button{padding:6px 8px;font-size:15px;line-height:1.15}
 footer button{flex:1 1 auto}footer .go{overflow-wrap:anywhere}
@@ -191,14 +193,17 @@ async function api(caminho, { metodo = 'GET', corpo, base = API } = {}) {
 
 // ---------- fila ----------
 // itens: id -> [status, grupo, data da última novidade, grau, id da família, ids dos lugares]. Um item pode ter mais de um status (ex.: 'dm').
-const STATUS = { p: 'Tudo o que espera por mim', d: 'Sugestão diferente da minha', m: 'Comentário sem resposta', v: 'Já respondi, nomes ainda diferentes', s: 'Só a minha ID' };
+const STATUS = { p: 'Tudo o que espera por mim', d: 'Sugestão diferente da minha', m: 'Comentário sem resposta', g: 'Discordam da minha espécie, sem dar outra', v: 'Já respondi, nomes ainda diferentes', s: 'Só a minha ID' };
 const temStatus = (i, f) => f === 'p' ? /[dm]/.test(i[0]) : i[0].includes(f);
-for (const k of ['itens', 'varredura', 'completa', 'itens2', 'varredura2', 'completa2']) guarda.tirar(k); // formatos anteriores
-let itens = guarda.ler('itens3', {}), varredura = guarda.ler('varredura3', null);
+for (const k of ['itens', 'varredura', 'completa', 'itens2', 'varredura2', 'completa2', 'itens3', 'varredura3', 'completa3']) guarda.tirar(k); // formatos anteriores
+let itens = guarda.ler('itens4', {}), varredura = guarda.ler('varredura4', null);
 let mantidas = guarda.ler('mantidas', {}); // id -> data da novidade que André já dispensou
 let fila = [], pos = 0, varrendo = false;
-const CAMPOS = '(id:!t,quality_grade:!t,place_ids:!t,taxon:(id:!t,iconic_taxon_name:!t,ancestor_ids:!t),identifications:(id:!t,current:!t,hidden:!t,body:!t,created_at:!t,user:(id:!t),taxon:(id:!t)),comments:(id:!t,hidden:!t,created_at:!t,user:(id:!t)))';
+const CAMPOS = '(id:!t,quality_grade:!t,place_ids:!t,taxon:(id:!t,iconic_taxon_name:!t,ancestor_ids:!t),identifications:(id:!t,current:!t,hidden:!t,body:!t,disagreement:!t,created_at:!t,user:(id:!t),taxon:(id:!t,ancestor_ids:!t)),comments:(id:!t,hidden:!t,created_at:!t,user:(id:!t)))';
 const tempo = s => Date.parse(s) || 0;
+// Um nome mais genérico que o meu (o gênero da minha espécie, por exemplo) já concorda comigo: não há o que confirmar.
+const contem = (geral, meu) => geral.id === meu.id || !!meu.ancestor_ids?.includes(geral.id);
+const ultimaDiferente = (outros, meu) => outros.filter(i => !meu || !contem(i.taxon, meu.taxon)).reduce((a, i) => !a || tempo(i.created_at) > tempo(a.created_at) ? i : a, null);
 const vistoEm = o => Math.max(0, ...[...o.identifications, ...o.comments].filter(x => x.user.id === EU && !x.hidden && x.current !== false).map(x => tempo(x.created_at)));
 let familiasDaConta = guarda.ler('familias', {}), lugares = guarda.ler('lugares', {}); // id -> nome; id -> [nome, nível]
 const NIVEIS = { 0: 'Países', 10: 'Estados', 20: 'Municípios' };
@@ -221,16 +226,18 @@ function classifica(o) {
   const ids = (o.identifications || []).filter(i => i.current && !i.hidden && i.taxon), coms = (o.comments || []).filter(c => !c.hidden);
   const meu = ids.find(i => i.user.id === EU), outros = ids.filter(i => i.user.id !== EU);
   const visto = vistoEm({ identifications: ids, comments: coms }), onde = [o.quality_grade, [o.taxon?.id, ...(o.taxon?.ancestor_ids || [])].filter(Boolean), o.place_ids || []];
-  const ult = outros.reduce((a, i) => !a || tempo(i.created_at) > tempo(a.created_at) ? i : a, null);
+  const ult = ultimaDiferente(outros, meu);
   const g = o.taxon?.iconic_taxon_name || '', datas = [];
   let st = '';
   // Vale sempre a última sugestão. Se ela veio antes da minha última resposta, já foi vista.
-  if (ult && ult.taxon.id !== meu?.taxon.id) {
+  if (ult) {
     const nova = tempo(ult.created_at) > visto;
     st += nova ? 'd' : 'v'; datas.push(tempo(ult.created_at));
   }
   // Comentário solto ou texto escrito junto de uma identificação, depois da minha última resposta.
   const falas = [...coms.filter(c => c.user.id !== EU), ...outros.filter(i => i.body)].map(c => tempo(c.created_at)).filter(t => t > visto);
+  // Quem marcou no iNat que discorda do meu nome, mesmo ficando no gênero, tem status próprio.
+  if (meu && outros.some(i => i.disagreement && i.taxon.id !== meu.taxon.id && contem(i.taxon, meu.taxon) && tempo(i.created_at) > visto)) { st += 'g'; datas.push(...outros.filter(i => i.disagreement).map(i => tempo(i.created_at))); }
   if (falas.length) { st += 'm'; datas.push(...falas); }
   if (st) return [st, g, Math.max(...datas), ...onde];
   if (!outros.length && o.quality_grade === 'needs_id') return ['s', g, o.id, ...onde];
@@ -262,7 +269,7 @@ function montaFila(manter) {
   const k = manter ? fila.indexOf(manter) : -1;
   pos = k >= 0 ? k : Math.min(pos, Math.max(0, fila.length - 1));
 }
-const guardaFila = () => { guarda.por('itens3', itens); };
+const guardaFila = () => { guarda.por('itens4', itens); };
 async function varre(completa) {
   if (varrendo) return;
   varrendo = true; $('#atualizar').disabled = true;
@@ -289,7 +296,7 @@ async function varre(completa) {
     await nomeia(novos);
     if (desde) for (const id of vistos) delete itens[id]; else itens = {};
     Object.assign(itens, novos);
-    varredura = inicio; guardaFila(); guarda.por('varredura3', inicio);
+    varredura = inicio; guardaFila(); guarda.por('varredura4', inicio);
     $('#prog').hidden = true;
     const atual = fila[pos]; montaFila(atual); if (fila[pos] !== atual || !atual) mostra(); else pintaBarra();
   } catch (e) { $('#prog').textContent = 'A leitura parou: ' + e.message + ' Toque em Atualizar para tentar de novo.'; if (!fila.length) mostra(); }
@@ -315,7 +322,7 @@ function especialista(login, fams) {
 const idsAtuais = o => o.identifications.filter(i => i.current && !i.hidden);
 const meuId = o => idsAtuais(o).find(i => i.user.id === EU);
 const ultimaDeOutro = o => idsAtuais(o).filter(i => i.user.id !== EU).reduce((a, i) => !a || tempo(i.created_at) > tempo(a.created_at) ? i : a, null);
-const alvo = o => { const u = ultimaDeOutro(o); return u && u.taxon.id !== meuId(o)?.taxon.id ? u : null; };
+const alvo = o => ultimaDiferente(idsAtuais(o).filter(i => i.user.id !== EU), meuId(o));
 
 async function mostra() {
   const minha = ++vez, id = fila[pos], tela = $('#tela');
@@ -337,7 +344,7 @@ async function mostra() {
   if (fila[pos + 1]) pega(fila[pos + 1]).then(p => p?.photos[0] && (new Image().src = foto(p.photos[0].url, 'large'))).catch(() => {});
 }
 function pinta(o) {
-  const visto = vistoEm(o), ehNovo = x => x.user.id !== EU && x.current !== false && tempo(x.created_at) > visto && (!x.taxon || x.body || x.taxon.id !== meuId(o)?.taxon.id);
+  const visto = vistoEm(o), ehNovo = x => x.user.id !== EU && x.current !== false && tempo(x.created_at) > visto && (!x.taxon || x.body || x.disagreement || !meuId(o) || !contem(x.taxon, meuId(o).taxon));
   const n = o.photos.length, conta = h('span', { className: 'conta' }, `1 de ${n}`);
   const trilho = h('div', { className: 'trilho', on: { scroll: () => { conta.textContent = `${Math.round(trilho.scrollLeft / trilho.clientWidth) + 1} de ${n}`; } } },
     o.photos.map((p, k) => h('button', { 'aria-label': `Ampliar foto ${k + 1}`, on: { click: () => amplia(p) } }, h('img', { src: foto(p.url, 'large'), alt: `Foto ${k + 1} de ${n}`, loading: k ? 'lazy' : 'eager' }))));
@@ -346,14 +353,14 @@ function pinta(o) {
   const linha = i => {
     const e = i.user.id === EU ? '' : especialista(i.user.login, fams);
     return h('div', { className: 'id' + (i.current ? '' : ' velha') + (ehNovo(i) ? ' novo' : '') },
-      h('div', {}, h('div', {}, nome(i.taxon), h('span', { className: 'mute' }, ' ' + rank(i.taxon.rank) + (i.current ? '' : ', retirada'))),
+      h('div', {}, h('div', {}, nome(i.taxon), h('span', { className: 'mute' }, ' ' + rank(i.taxon.rank) + (i.current ? '' : ', retirada') + (i.current && i.user.id !== EU && meu && i.taxon.id !== meu.taxon.id && contem(i.taxon, meu.taxon) ? (i.disagreement ? ', discorda do seu nome' : ', mais genérico que o seu') : ''))),
         h('div', { className: 'mute' }, `${i.user.id === EU ? 'Você' : '@' + i.user.login}, ${dia(i.created_at)}`, ehNovo(i) && h('span', { className: 'selo' }, 'novo')), e && h('div', { className: 'esp' }, e)),
-      i.current && i.user.id !== EU && i.taxon.id !== meu?.taxon.id && h('button', { on: { click: () => concorda(o, i) } }, 'Concordar'),
+      i.current && i.user.id !== EU && !(meu && contem(i.taxon, meu.taxon)) && h('button', { on: { click: () => concorda(o, i) } }, 'Concordar'),
       i.body && h('div', { className: 'txt' }, limpa(i.body)));
   };
   const linhaCom = c => h('div', { className: 'id' + (ehNovo(c) ? ' novo' : '') }, h('div', { className: 'mute' }, `${c.user.id === EU ? 'Você' : '@' + c.user.login} comentou, ${dia(c.created_at)}`, ehNovo(c) && h('span', { className: 'selo' }, 'novo')), h('div', { className: 'txt' }, limpa(c.body)));
   const conversa = [...o.identifications.filter(i => !i.hidden && i.taxon).map(i => [i.created_at, linha(i)]), ...o.comments.filter(c => !c.hidden).map(c => [c.created_at, linhaCom(c)])].sort((a, b) => tempo(b[0]) - tempo(a[0])).map(x => x[1]);
-  const ia = h('div', {});
+  const ia = h('div', {}), meus = h('div', { className: 'meus' });
   $('#tela').replaceChildren(...[
     h('div', { className: 'fotos' }, n ? trilho : h('div', { className: 'vazio', style: 'color:#fff' }, 'Esta observação não tem foto.'), n > 1 && [conta,
       h('button', { className: 'seta', style: 'left:8px', 'aria-label': 'Foto anterior', on: { click: () => anda(-1) } }, '‹'), h('button', { className: 'seta', style: 'right:8px', 'aria-label': 'Próxima foto', on: { click: () => anda(1) } }, '›')]),
@@ -365,8 +372,8 @@ function pinta(o) {
       textoAnotacoes(o) && h('p', { className: 'mute' }, textoAnotacoes(o)),
       o.description && h('p', {}, limpa(o.description)),
       h('h2', {}, 'Sugestões e comentários das pessoas'), conversa,
-      h('h2', {}, 'Sugestões da IA do iNat'), ia)]);
-  pintaIA(o, ia);
+      h('h2', {}, 'Sugestões da IA do iNat'), ia, h('h2', {}, 'Meus nomes nesta família'), meus)]);
+  pintaIA(o, ia); pintaMeus(o, meus);
 }
 async function pintaIA(o, caixa) {
   if (!o.photos.length) return caixa.replaceChildren(h('p', { className: 'mute' }, 'Sem foto para a IA analisar.'));
@@ -380,6 +387,70 @@ async function pintaIA(o, caixa) {
     if (!caixa.childElementCount) caixa.append(h('p', { className: 'mute' }, 'A IA não trouxe sugestões.'));
   } catch (e) { caixa.replaceChildren(h('p', { className: 'erro' }, e.message)); }
 }
+// ---------- meus nomes na família ----------
+const porGrupo = new Map(); // id do grupo -> observações de André nesse grupo
+function minhasNoGrupo(id) {
+  if (!porGrupo.has(id)) porGrupo.set(id, (async () => {
+    const tudo = [];
+    for (let abaixo = 0; ;) {
+      const q = new URLSearchParams({ user_id: EU, taxon_id: id, per_page: 200, order_by: 'id', order: 'desc', locale: 'pt-BR', fields: '(id:!t,place_ids:!t,taxon:(id:!t,name:!t,rank:!t,rank_level:!t,preferred_common_name:!t,ancestor_ids:!t),photos:(url:!t))' });
+      if (abaixo) q.set('id_below', abaixo);
+      const r = (await api('/observations?' + q, { base: API2 })).results;
+      tudo.push(...r);
+      if (r.length < 200) return tudo;
+      abaixo = r.at(-1).id;
+    }
+  })().catch(e => { porGrupo.delete(id); throw e; }));
+  return porGrupo.get(id);
+}
+function juntaNomes(obs, o) {
+  const daqui = (o.place_ids || []).filter(x => lugares[x]), cidade = daqui.find(x => lugares[x][1] === 20), estado = daqui.find(x => lugares[x][1] === 10);
+  const nomes = new Map();
+  for (const x of obs) {
+    if (x.id === o.id || !x.taxon || x.taxon.rank_level > 10) continue;
+    const n = nomes.get(x.taxon.id) || { t: x.taxon, vezes: 0, cidade: 0, estado: 0, onde: new Set(), foto: null, perto: -1 };
+    const c = cidade && x.place_ids?.includes(cidade) ? 2 : estado && x.place_ids?.includes(estado) ? 1 : 0;
+    n.vezes++; if (c === 2) n.cidade++; if (c) n.estado++;
+    for (const l of x.place_ids || []) if (lugares[l]?.[1] === 10) n.onde.add(lugares[l][0]);
+    if (x.photos?.[0] && c > n.perto) { n.foto = x.photos[0]; n.perto = c; } // de preferência, uma foto daqui
+    nomes.set(x.taxon.id, n);
+  }
+  const ordem = (a, b) => b.cidade - a.cidade || b.estado - a.estado || b.vezes - a.vezes || a.t.name.localeCompare(b.t.name);
+  const l = [...nomes.values()].sort(ordem);
+  return { regiao: estado ? lugares[estado][0] : '', cidade: cidade ? lugares[cidade][0] : '', perto: l.filter(n => n.estado), longe: l.filter(n => !n.estado) };
+}
+async function pintaMeus(o, caixa, escolhida) {
+  const linhagem = [...(o.taxon?.ancestors || []), o.taxon].filter(Boolean), doOutro = ultimaDeOutro(o)?.taxon;
+  const fam = linhagem.find(t => t.rank === 'family') || (doOutro && [...(doOutro.ancestors || []), doOutro].find(t => t.rank === 'family'));
+  // Sem família definida: usa o grupo mais específico que houver abaixo de classe; senão, André escolhe.
+  const grupo = escolhida || fam?.id || (o.taxon?.rank_level < 50 ? o.taxon.id : 0);
+  const lista = h('div', {}), opcoes = Object.entries(familiasDaConta).sort((a, b) => a[1].localeCompare(b[1]));
+  const troca = h('select', { 'aria-label': 'Família dos meus nomes', on: { change: () => pintaMeus(o, caixa, +troca.value) } },
+    !familiasDaConta[grupo] && h('option', { value: String(grupo) }, grupo ? (fam && grupo === fam.id ? fam.name : o.taxon.name) : 'Escolha uma família'), opcoes.map(([id, n]) => h('option', { value: id }, n)));
+  troca.value = String(grupo);
+  const busca = h('input', { type: 'search', placeholder: 'Procurar', 'aria-label': 'Procurar nos meus nomes', autocomplete: 'off' });
+  caixa.replaceChildren(h('div', { className: 'escolhe' }, troca, busca), lista);
+  if (!grupo) return lista.replaceChildren(h('p', { className: 'mute' }, 'Esta observação ainda não tem família. Escolha uma acima para ver os seus nomes.'));
+  lista.replaceChildren(h('p', { className: 'mute' }, 'Procurando os seus nomes...'));
+  let j;
+  try { j = juntaNomes(await minhasNoGrupo(grupo), o); } catch (e) { return lista.replaceChildren(h('p', { className: 'erro' }, e.message)); }
+  const linha = n => h('div', { className: 'tx' },
+    n.foto ? h('button', { className: 'mini', 'aria-label': `Ampliar a sua foto de ${n.t.name}`, on: { click: () => amplia(n.foto) } }, h('img', { src: n.foto.url, alt: '', loading: 'lazy' })) : h('span', { className: 'sem' }),
+    h('button', { className: 'usa', on: { click: () => confirmaNome(o, n.t, false) } }, nome(n.t), h('br'), h('span', { className: 'mute' }, [n.t.preferred_common_name,
+      `${n.vezes} ${n.vezes === 1 ? 'observação' : 'observações'}${n.cidade ? `, ${n.cidade} em ${j.cidade}` : ''}`,
+      n.estado ? '' : [...n.onde].slice(0, 3).join(', ')].filter(Boolean).join(' · '))));
+  const abertos = new Set(), LIMITE = 8;
+  const bloco = (titulo, l, k) => l.length ? [h('h3', {}, `${titulo} (${l.length})`), l.slice(0, abertos.has(k) ? undefined : LIMITE).map(linha),
+    l.length > LIMITE && !abertos.has(k) && h('button', { className: 'mais', on: { click: () => { abertos.add(k); desenha(); } } }, `Ver todos os ${l.length}`)] : [];
+  const semAcento = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const desenha = () => {
+    const q = semAcento(busca.value.trim()), f = l => l.filter(n => !q || semAcento(n.t.name + ' ' + n.t.preferred_common_name).includes(q)), perto = f(j.perto), longe = f(j.longe);
+    lista.replaceChildren(...[...bloco('Já identifiquei em ' + j.regiao, perto, 'p'), ...bloco(j.regiao ? 'Em outros lugares' : 'Todos os lugares', longe, 'l')].flat().filter(Boolean));
+    if (!perto.length && !longe.length) lista.append(h('p', { className: 'mute' }, q ? 'Nenhum nome seu com esse texto.' : 'Você ainda não tem espécies identificadas neste grupo.'));
+  };
+  busca.addEventListener('input', desenha); desenha();
+}
+
 const linhaTaxon = (t, extra, clique) => h('button', { className: 'tx', on: { click: clique } },
   t.default_photo?.square_url ? h('img', { src: t.default_photo.square_url, alt: '', loading: 'lazy' }) : h('span', { className: 'sem' }),
   h('span', {}, nome(t), h('br'), h('span', { className: 'mute' }, [t.preferred_common_name, rank(t.rank)].filter(Boolean).join(' · '))), h('span', { className: 'mute' }, extra || ''));
@@ -526,7 +597,7 @@ let saida = guarda.ler('saida', []), enviando = false;
 const naSaida = id => saida.some(s => s.obs === id);
 const guardaSaida = () => guarda.por('saida', saida);
 function poeNaSaida(o, acao) {
-  const s = { chave: Date.now() + '-' + o.id, obs: o.id, quando: Date.now() + ESPERA, item: itens[o.id] || null, ia: !!acao.ia, texto: acao.texto || '', comentario: acao.comentario || '', discordo: acao.discordo, taxon: acao.taxon ? { id: acao.taxon.id, name: acao.taxon.name } : null };
+  const s = { chave: Date.now() + '-' + o.id, obs: o.id, quando: Date.now() + ESPERA, item: itens[o.id] || null, ia: !!acao.ia, texto: acao.texto || '', comentario: acao.comentario || '', discordo: acao.discordo, taxon: acao.taxon ? { id: acao.taxon.id, name: acao.taxon.name, ancestor_ids: acao.taxon.ancestor_ids } : null };
   saida.push(s); guardaSaida(); montaFila(); mostra(); pintaSaida(); setTimeout(solta, ESPERA + 50);
 }
 function desfaz(s) {
@@ -622,8 +693,8 @@ document.addEventListener('keydown', e => {
   await voltaDoLogin();
   pintaConta(); montaFila();
   // Relê tudo uma vez por semana, para tirar da fila o que foi apagado no iNat.
-  const velha = !varredura || Date.now() - Date.parse(guarda.ler('completa3', 0) || 0) > 7 * 864e5;
-  const v = varre(velha).then(() => { if (velha && !$('#prog').textContent.startsWith('A leitura parou')) guarda.por('completa3', new Date().toISOString()); });
+  const velha = !varredura || Date.now() - Date.parse(guarda.ler('completa4', 0) || 0) > 7 * 864e5;
+  const v = varre(velha).then(() => { if (velha && !$('#prog').textContent.startsWith('A leitura parou')) guarda.por('completa4', new Date().toISOString()); });
   mostra(); pintaSaida(); solta(); await v;
 })();
 }
