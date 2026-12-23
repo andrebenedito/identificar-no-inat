@@ -20,10 +20,11 @@ button:disabled{opacity:.45;cursor:default}
 .go{background:var(--go);color:var(--goink);border-color:transparent;font-weight:650}
 a{color:var(--go)}
 i{font-style:italic}
-header{background:var(--deep);color:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px}
+#dobra{display:block;width:100%;min-height:36px;border:0;border-radius:0;padding:6px 14px;background:var(--deep);color:#fff;font-size:15px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dobra:focus-visible{outline-offset:-3px}
+header{background:var(--deep);color:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:2px 12px 8px}
 header #fila,header #val{flex:1 1 100%}#filtros{display:none;flex:1 1 100%;flex-wrap:wrap;gap:8px}#filtros.aberto{display:flex}#filtros select{flex:1 1 40%}
 nav{position:sticky;top:0;z-index:3;display:flex;justify-content:center;align-items:center;gap:12px;padding:6px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
-nav button{background:var(--go);color:var(--goink);border:0;font-weight:650;font-size:17px;padding:6px 18px;white-space:nowrap}nav b{font-size:21px;line-height:1}nav span{min-width:6.5em;text-align:center;font-variant-numeric:tabular-nums}
+nav button{background:var(--go);color:var(--goink);border:0;font-weight:650;font-size:17px;padding:6px 18px;white-space:nowrap}nav b{font-size:21px;line-height:1}.meio{display:grid;justify-items:center;gap:2px}nav #validar{background:var(--bg);color:var(--go);border:2px solid var(--go);padding:4px 14px;min-width:7.2em}nav #validar.sim{background:#b7dd6b;color:#13230f;border-color:#b7dd6b}nav span{font-size:13.5px;line-height:1.2;color:var(--mute);text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}@media(max-width:420px){nav{gap:8px;padding:6px 8px}nav button{padding:6px 11px;font-size:16px}nav #validar{padding:4px 8px;min-width:6.6em}}
 .id.novo{border-left:4px solid var(--go);padding-left:10px}.novo .selo{background:var(--go);color:var(--goink);border-radius:6px;padding:0 7px;font-size:13px;font-weight:650;margin-left:6px}
 header select{min-height:44px;font-size:16px;background:#0f2a1e;color:#fff;border:1px solid #3d6350;border-radius:10px;padding:0 8px;flex:1 1 130px}
 header button{flex:1 0 auto;padding:8px 10px;background:transparent;color:#fff;border-color:#3d6350}
@@ -80,12 +81,13 @@ dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;bac
 .teclas{border-collapse:collapse;width:100%}.teclas td{padding:4px 0;vertical-align:top}.teclas td:first-child{width:9.5em}kbd{font:inherit;font-weight:650;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
 .vazio{padding:48px 20px;text-align:center;max-width:520px;margin:auto}
 .erro{color:var(--err)}
-@media(min-width:900px){header button{flex:0 0 auto}header #fila{flex:2 1 260px}header #val{flex:1 1 190px}#filtros,#filtros.aberto{display:flex}#abre{display:none}#filtros select{flex:1 1 150px}main{grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr)}.fotos{position:sticky;top:57px;height:calc(100vh - 129px)}.trilho,.trilho button{height:100%}footer{justify-content:flex-end}footer button,footer .largo{flex:0 1 auto;order:0}#aviso{bottom:76px}main{padding-bottom:72px}}
+@media(min-width:900px){header button{flex:0 0 auto}header #fila{flex:2 1 260px}header #val{flex:1 1 190px}#filtros,#filtros.aberto{display:flex}#abre{display:none}#filtros select{flex:1 1 150px}main{grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr)}.fotos{position:sticky;top:var(--nav,78px);height:calc(100vh - var(--nav,78px) - 108px)}.trilho,.trilho button{height:100%}footer{justify-content:flex-end}footer button,footer .largo{flex:0 1 auto;order:0}#aviso{bottom:76px}main{padding-bottom:72px}}
 @media(prefers-reduced-motion:no-preference){.trilho{scroll-behavior:smooth}}
 </style>
 </head>
 <body>
-<header>
+<button id="dobra" aria-controls="cabeca"></button>
+<header id="cabeca">
 <select id="fila" aria-label="Status"></select>
 <select id="val" aria-label="Validação"><option value="n">Ainda não validei</option><option value="j">Já validei</option><option value="">Validadas ou não</option></select>
 <button id="abre" aria-expanded="false" aria-controls="filtros">Filtros</button><button id="atualizar">Atualizar</button><button id="conta">Conectar</button><button id="ajuda">Atalhos</button>
@@ -97,7 +99,7 @@ dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;bac
 <button id="limpar">Limpar filtros</button>
 </div>
 </header>
-<nav id="passo" aria-label="Observações da fila" hidden><button id="ant"><b>←</b> Anterior</button><span id="onde"></span><button id="prox">Próxima <b>→</b></button></nav>
+<nav id="passo" aria-label="Observações da fila" hidden><button id="ant"><b>←</b> Anterior</button><div class="meio"><button id="validar"></button><span id="onde"></span></div><button id="prox">Próxima <b>→</b></button></nav>
 <div id="prog" role="status" hidden></div>
 <main id="tela"></main>
 <footer id="barra" hidden></footer>
@@ -283,10 +285,17 @@ function montaFila(manter) {
   $('#local').replaceChildren(h('option', { value: '' }, 'Todos os lugares'), ...[10, 20, 0].map(n => h('optgroup', { label: NIVEIS[n] }, opcoes(new Map([...cl].filter(([p]) => lugares[p]?.[1] === n)), x => lugares[x][0]))));
   $('#familia').value = v.familia; $('#local').value = v.local;
   const ligados = ['familia', 'local', 'grau'].filter(k => v[k] !== '').length;
-  $('#abre').textContent = ligados ? `Filtros (${ligados})` : 'Filtros'; $('#limpar').hidden = !ligados;
+  $('#abre').textContent = ligados ? `Filtros (${ligados})` : 'Filtros'; $('#limpar').hidden = !ligados; pintaDobra();
   fila = base.filter(([id, i]) => FILTROS.every(k => passa[k](i, id))).sort((a, b) => b[1][2] - a[1][2]).map(([id]) => +id);
   const k = manter ? fila.indexOf(manter) : -1;
   pos = k >= 0 ? k : Math.min(pos, Math.max(0, fila.length - 1));
+}
+// A parte de cima pode ficar recolhida; a faixa resume o que está escolhido.
+function pintaDobra() {
+  const oculta = guarda.ler('oculta', false), escolhido = id => $('#' + id).selectedOptions[0]?.textContent.replace(/ \([\d.]+\)$/, '') || '';
+  const extras = ['familia', 'local', 'grau'].filter(k => $('#' + k).value !== '').map(escolhido);
+  $('#cabeca').hidden = oculta; $('#dobra').setAttribute('aria-expanded', String(!oculta));
+  $('#dobra').textContent = oculta ? '▼ ' + [escolhido('fila'), escolhido('val'), escolhido('grupo'), ...extras].join(' · ') : '▲ Ocultar esta parte';
 }
 const guardaFila = () => { guarda.por('itens5', itens); };
 async function varre(completa) {
@@ -483,17 +492,18 @@ function amplia(p) {
   d.replaceChildren(h('button', { on: { click: () => d.close() } }, 'Fechar'), h('div', {}, img)); d.showModal();
 }
 function pintaPasso() {
-  $('#passo').hidden = !fila.length; $('#onde').textContent = `${(pos + 1).toLocaleString('pt-BR')} de ${fila.length.toLocaleString('pt-BR')}`;
+  $('#passo').hidden = !fila.length; if (!atual) { $('#validar').disabled = true; $('#validar').className = ''; $('#validar').textContent = 'Validar'; } $('#onde').textContent = `${(pos + 1).toLocaleString('pt-BR')} de ${fila.length.toLocaleString('pt-BR')}`;
   $('#ant').disabled = pos === 0; $('#prox').disabled = pos >= fila.length - 1;
+  if (fila.length) document.documentElement.style.setProperty('--nav', $('#passo').offsetHeight + 'px');
 }
 function pintaBarra() {
   const b = $('#barra'), o = atual; if (!o) return;
   pintaPasso();
-  const a = alvo(o), ja = validada(o);
+  const a = alvo(o), ja = validada(o), v = $('#validar');
+  v.disabled = false; v.className = ja ? 'sim' : ''; v.textContent = ja ? '✓ Validada' : 'Validar'; v.title = ja ? 'Clique para tirar a validação' : 'Põe a tag "validado" no iNat e passa para a próxima';
   b.replaceChildren(...[
     h('button', { on: { click: () => comenta(o) } }, 'Comentar'),
     h('button', { on: { click: () => sugere(o) } }, a ? 'Outro nome' : 'Sugerir nome'),
-    h('button', { className: a || ja ? '' : 'go', title: ja ? 'Tira a tag "validado" no iNat' : 'Põe a tag "validado" no iNat e passa para a próxima', on: { click: () => valida(o) } }, ja ? 'Tirar validação' : 'Validar'),
     a && h('button', { className: 'go largo', on: { click: () => concorda(o, a) } }, 'Concordar: ', nome(a.taxon))].filter(Boolean));
   b.hidden = false;
 }
@@ -893,6 +903,8 @@ function atalhos() {
   $('#dlg').scrollTop = 0;
 }
 $('#ajuda').addEventListener('click', atalhos);
+$('#validar').addEventListener('click', () => { if (atual) valida(atual); });
+$('#dobra').addEventListener('click', () => { guarda.por('oculta', !guarda.ler('oculta', false)); pintaDobra(); });
 document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase(), lupa = $('#lupa');
   if (lupa.open) { if (k === 'z' && !e.repeat) lupa.close(); return; }
