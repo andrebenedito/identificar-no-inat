@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://static.inaturalist.org https://inaturalist-open-data.s3.amazonaws.com; connect-src https://api.inaturalist.org https://www.inaturalist.org https://api.anthropic.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://static.inaturalist.org https://inaturalist-open-data.s3.amazonaws.com; connect-src https://api.inaturalist.org https://www.inaturalist.org https://api.anthropic.com https://wsrv.nl; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Identificar no iNat</title>
@@ -51,8 +51,9 @@ p{margin:4px 0}.mute{color:var(--mute);font-size:14.5px}
 h3{font-size:15px;margin:14px 0 4px;color:var(--mute);font-weight:650}.escolhe{display:flex;gap:8px;margin-bottom:4px}.escolhe>*{flex:1 1 50%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--soft)}
 .meus .tx{grid-template-columns:52px minmax(0,1fr);padding:6px 0}.mais{width:100%}
 .nome{border:0;padding:0;min-height:0;background:none;text-align:left;color:inherit;text-decoration:underline;text-decoration-color:var(--mute);text-underline-offset:3px}
+.pega{position:relative}.pega[aria-pressed=false] img{opacity:.35}.pega::after{content:'✓';position:absolute;right:6px;top:6px;width:28px;height:28px;border-radius:99px;background:var(--go);color:var(--goink);display:grid;place-items:center;font-weight:700;border:2px solid #fff}.pega[aria-pressed=false]::after{content:'';background:#0006}
 .grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.grade button{border:0;padding:0;border-radius:8px;overflow:hidden;background:var(--soft);aspect-ratio:1}.grade img{width:100%;height:100%;object-fit:cover;display:block}
-.fim.pe{position:sticky;bottom:-18px;margin:12px 0 -18px;padding:10px 0 18px;background:var(--bg)}
+.fim.pe p{flex:1 1 100%}.fim.pe{flex-wrap:wrap;position:sticky;bottom:-18px;margin:12px 0 -18px;padding:10px 0 18px;background:var(--bg)}
 footer{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--line);padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:6px;z-index:2}
 footer button{padding:6px 8px;font-size:15px;line-height:1.15}
 footer button{flex:1 1 auto}footer .go{overflow-wrap:anywhere}
@@ -66,7 +67,7 @@ dialog h2{margin:0 0 10px;font-size:20px}
 .ia{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.ia select{flex:1 1 9em;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--soft)}.ia button{flex:1 1 auto}
 .opcao{display:block;width:100%;text-align:left;margin:8px 0;background:var(--soft)}.opcao span{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
 dialog input:not([type=checkbox]),dialog textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft);min-height:46px}
-dialog textarea{min-height:104px}
+dialog textarea{min-height:104px}.grade+h3{margin-top:18px}
 label.c{display:flex;gap:10px;align-items:center;min-height:44px}label.c input{width:22px;height:22px;flex:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{font-size:14.5px;text-align:left}
 .fim{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
@@ -389,6 +390,7 @@ function pinta(o) {
       h('p', { className: 'mute' }, `${o.place_guess || 'Sem local'} · ${dia(o.observed_on)}${o.faves.some(f => (f.user_id ?? f.user?.id) === EU) ? ' · favorita' : ''}${validada(o) ? ' · validada' : ''}`),
       blocoGrau(o),
       h('p', {}, h('a', { href: `${SITE}/observations/${o.id}`, target: '_blank', rel: 'noopener' }, 'Abrir no iNat')),
+      n > 0 && h('button', { on: { click: () => fotosPraPostar(o) } }, 'Fotos para o Facebook'),
       textoAnotacoes(o) && h('p', { className: 'mute' }, textoAnotacoes(o)),
       o.description && h('p', {}, limpa(o.description)),
       h('h2', {}, 'Conversa'),
@@ -681,6 +683,54 @@ function comenta(o, inicial = '') {
         if (/\[completar/i.test(v)) { nota.replaceChildren(h('p', { className: 'erro' }, 'Falta preencher o trecho entre colchetes antes de enviar.')); return texto.focus(); }
         fecha(); poeNaSaida(o, { comentario: v, ...(junto.checked ? { taxon: a.taxon } : {}) });
       } } }, 'Enviar')));
+}
+
+// ---------- fotos para postar fora do iNat ----------
+// O servidor de fotos do iNat não deixa outra página ler o arquivo. O wsrv.nl, um serviço público de imagens, entrega a mesma foto com essa permissão.
+const PONTE = 'https://wsrv.nl/?output=jpg&q=92&url=';
+async function arquivo(o, p, k) {
+  const r = await fetch(PONTE + encodeURIComponent(foto(p.url, 'original').split('?')[0]));
+  const b = r.ok && await r.blob();
+  if (!b || !b.type.startsWith('image/')) throw new Error('foto ' + (k + 1));
+  return new File([b], `${(o.taxon?.name || 'sem nome').replace(/[^\w-]+/g, '_')}_${o.id}_${k + 1}.jpg`, { type: 'image/jpeg' });
+}
+function fotosPraPostar(o) {
+  const l = (itens[o.id]?.[5] || []).map(p => lugares[p]).filter(Boolean), onde = [20, 10].map(n => l.find(x => x[1] === n)?.[0]).filter(Boolean).join(', '); // só cidade e estado
+  const escolhidas = new Set(o.photos.keys()), prontas = new Map(), falhas = new Set();
+  const texto = h('textarea', { 'aria-label': 'Texto do post', value: [`Alguém reconhece ${o.taxon?.iconic_taxon_name === 'Plantae' ? 'esta planta' : 'esta espécie'}?`,
+    onde || o.observed_on ? `Fotografei ${[onde && 'em ' + onde, o.observed_on && 'no dia ' + dia(o.observed_on)].filter(Boolean).join(', ')}.` : '', o.taxon ? `Meu palpite: ${o.taxon.name}.` : ''].filter(Boolean).join('\n') });
+  const estado = h('p', { className: 'mute', role: 'status' });
+  const arquivos = () => [...escolhidas].sort((a, b) => a - b).map(k => prontas.get(k));
+  const copia = async () => { try { await navigator.clipboard.writeText(texto.value.trim()); return true; } catch { return false; } };
+  const manda = h('button', { className: 'go', on: { click: async () => {
+    if (texto.value.trim()) copia(); // sem esperar: o compartilhar precisa sair direto do toque
+    try { await navigator.share({ files: arquivos() }); estado.textContent = texto.value.trim() ? 'O texto está copiado. Cole no post.' : ''; }
+    catch (e) { if (e.name !== 'AbortError') estado.textContent = 'O compartilhar não abriu neste aparelho. Use Baixar.'; }
+  } } }, 'Compartilhar');
+  const baixa = h('button', { on: { click: async () => {
+    baixa.disabled = true;
+    for (const f of arquivos()) { const u = URL.createObjectURL(f); h('a', { href: u, download: f.name }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); await dorme(400); }
+    atualiza(); estado.textContent = 'Fotos na pasta Downloads. Se o navegador perguntar, permita baixar vários arquivos.';
+  } } }, 'Baixar');
+  const podeMandar = !!navigator.canShare?.({ files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] });
+  if (!podeMandar) baixa.className = 'go';
+  const atualiza = () => {
+    const n = escolhidas.size, falta = [...escolhidas].filter(k => !prontas.has(k)), ruins = falta.filter(k => falhas.has(k));
+    manda.disabled = baixa.disabled = !n || falta.length > 0;
+    baixa.textContent = `Baixar ${n || ''}`.trim(); manda.textContent = `Compartilhar ${n || ''}`.trim();
+    estado.textContent = !n ? 'Escolha ao menos uma foto.' : ruins.length ? `Não consegui preparar ${ruins.length === 1 ? 'uma foto' : ruins.length + ' fotos'}. Desmarque ou salve direto da imagem ampliada.` : falta.length ? 'Preparando as fotos...' : '';
+  };
+  janela(h('div', { className: 'fim topo' }, h('h2', {}, 'Fotos para o Facebook'), h('button', { on: { click: fecha } }, 'Fechar')),
+    h('p', { className: 'mute' }, 'Toque numa foto para tirar ou pôr na seleção.'),
+    h('div', { className: 'grade' }, o.photos.map((p, k) => { const b = h('button', { className: 'pega', 'aria-pressed': 'true', 'aria-label': `Foto ${k + 1}`, on: { click: () => {
+      if (!escolhidas.delete(k)) escolhidas.add(k);
+      b.setAttribute('aria-pressed', String(escolhidas.has(k))); atualiza();
+    } } }, h('img', { src: foto(p.url, 'medium'), alt: '' })); return b; })),
+    h('h3', {}, 'Texto do post (opcional)'), texto, h('div', { className: 'ia' }, h('button', { on: { click: async () => { estado.textContent = await copia() ? 'Texto copiado.' : 'Não consegui copiar. Selecione o texto e copie.'; } } }, 'Copiar texto')),
+    h('div', { className: 'fim pe' }, estado, baixa, podeMandar && manda));
+  $('#dlg').scrollTop = 0; atualiza();
+  // Deixa os arquivos prontos antes do toque: o iPhone só abre o compartilhar logo depois dele.
+  o.photos.forEach((p, k) => arquivo(o, p, k).then(f => prontas.set(k, f), () => falhas.add(k)).then(atualiza));
 }
 
 // ---------- respostas com IA (API da Anthropic) ----------
