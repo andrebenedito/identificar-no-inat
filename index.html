@@ -26,7 +26,7 @@ nav{position:sticky;top:0;z-index:3;display:flex;justify-content:center;align-it
 nav button{background:var(--go);color:var(--goink);border:0;font-weight:650;font-size:17px;padding:6px 18px;white-space:nowrap}nav b{font-size:21px;line-height:1}nav span{min-width:6.5em;text-align:center;font-variant-numeric:tabular-nums}
 .id.novo{border-left:4px solid var(--go);padding-left:10px}.novo .selo{background:var(--go);color:var(--goink);border-radius:6px;padding:0 7px;font-size:13px;font-weight:650;margin-left:6px}
 header select{min-height:44px;font-size:16px;background:#0f2a1e;color:#fff;border:1px solid #3d6350;border-radius:10px;padding:0 8px;flex:1 1 130px}
-header button{background:transparent;color:#fff;border-color:#3d6350}
+header button{flex:1 0 auto;padding:8px 10px;background:transparent;color:#fff;border-color:#3d6350}
 #prog{background:var(--soft);color:var(--mute);padding:6px 14px;font-size:14px}
 main{display:grid;grid-template-columns:minmax(0,1fr);padding-bottom:140px}
 .fotos{position:relative;background:#0a120e}
@@ -62,16 +62,16 @@ dialog textarea{min-height:104px}
 label.c{display:flex;gap:10px;align-items:center;min-height:44px}label.c input{width:22px;height:22px;flex:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{font-size:14.5px;text-align:left}
 .fim{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;background:var(--bg);justify-content:space-between;align-items:center}.topo h2{margin:0}
 #lupa{width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:0;background:#000}
 #lupa div{width:100%;height:100%;overflow:auto;touch-action:pan-x pan-y pinch-zoom}
 #lupa img{width:100%;height:100%;object-fit:contain;display:block}
 #lupa img.z{width:250%;height:auto;max-width:none}
 #lupa button{position:fixed;top:10px;right:10px;z-index:2;background:#fff;color:#000}
 .teclas{border-collapse:collapse;width:100%}.teclas td{padding:4px 0;vertical-align:top}.teclas td:first-child{width:9.5em}kbd{font:inherit;font-weight:650;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
-#ajuda{display:none}@media(hover:hover) and (pointer:fine){#ajuda{display:block}}
 .vazio{padding:48px 20px;text-align:center;max-width:520px;margin:auto}
 .erro{color:var(--err)}
-@media(min-width:900px){header{flex-wrap:wrap}header #fila{flex:2 1 260px}header #val{flex:1 1 190px}#filtros,#filtros.aberto{display:flex}#abre{display:none}#filtros select{flex:1 1 150px}main{grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr)}.fotos{position:sticky;top:57px;height:calc(100vh - 129px)}.trilho,.trilho button{height:100%}footer{justify-content:flex-end}footer button,footer .largo{flex:0 1 auto;order:0}#aviso{bottom:76px}main{padding-bottom:72px}}
+@media(min-width:900px){header button{flex:0 0 auto}header #fila{flex:2 1 260px}header #val{flex:1 1 190px}#filtros,#filtros.aberto{display:flex}#abre{display:none}#filtros select{flex:1 1 150px}main{grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr)}.fotos{position:sticky;top:57px;height:calc(100vh - 129px)}.trilho,.trilho button{height:100%}footer{justify-content:flex-end}footer button,footer .largo{flex:0 1 auto;order:0}#aviso{bottom:76px}main{padding-bottom:72px}}
 @media(prefers-reduced-motion:no-preference){.trilho{scroll-behavior:smooth}}
 </style>
 </head>
@@ -79,7 +79,7 @@ label.c{display:flex;gap:10px;align-items:center;min-height:44px}label.c input{w
 <header>
 <select id="fila" aria-label="Status"></select>
 <select id="val" aria-label="Validação"><option value="n">Ainda não validei</option><option value="j">Já validei</option><option value="">Validadas ou não</option></select>
-<button id="abre" aria-expanded="false" aria-controls="filtros">Filtros</button><button id="atualizar">Atualizar</button><button id="conta">Conectar</button><button id="ajuda" aria-label="Atalhos do teclado">?</button>
+<button id="abre" aria-expanded="false" aria-controls="filtros">Filtros</button><button id="atualizar">Atualizar</button><button id="conta">Conectar</button><button id="ajuda">Atalhos</button>
 <div id="filtros">
 <select id="grupo" aria-label="Grupo"><option value="Plantae">Plantas</option><option value="Fungi">Fungos</option><option value="A">Animais</option><option value="">Todos os grupos</option></select>
 <select id="familia" aria-label="Família"></select>
@@ -689,9 +689,9 @@ function atalhos() {
   const linhas = [['a', 'Concordar com a última sugestão'], ['i', 'Sugerir nome'], ['c', 'Comentar'], ['r', 'Validar (de novo: tirar a validação)'], ['x', 'Cultivada ou de cativeiro'], ['f', 'Favorita'], ['z', 'Ampliar a foto'],
     ['← →', 'Observação anterior e próxima'], ['Alt ou Cmd + ← →', 'Foto anterior e próxima'], ['Alt ou Cmd + ↑ ↓', 'Clarear e escurecer a foto'], ['?', 'Mostrar esta lista']];
   const tabela = l => h('table', { className: 'teclas' }, h('tbody', {}, l.map(([k, t]) => h('tr', {}, h('td', {}, h('kbd', {}, k)), h('td', {}, t)))));
-  janela(h('h2', {}, 'Atalhos do teclado'), tabela(linhas), h('h2', { style: 'margin-top:16px' }, 'Anotações: duas teclas seguidas'),
-    Object.entries(TERMOS).map(([k, t]) => [h('p', {}, h('b', {}, t.nome)), tabela(Object.entries(t.v).map(([j, v]) => [k + ' ' + j, v[1]]))]).flat(),
-    h('div', { className: 'fim' }, h('button', { className: 'go', on: { click: fecha } }, 'Fechar')));
+  janela(h('div', { className: 'fim topo' }, h('h2', {}, 'Atalhos do teclado'), h('button', { className: 'go', on: { click: fecha } }, 'Fechar')), tabela(linhas), h('h2', { style: 'margin-top:16px' }, 'Anotações: duas teclas seguidas'),
+    Object.entries(TERMOS).map(([k, t]) => [h('p', {}, h('b', {}, t.nome)), tabela(Object.entries(t.v).map(([j, v]) => [k + ' ' + j, v[1]]))]).flat());
+  $('#dlg').scrollTop = 0;
 }
 $('#ajuda').addEventListener('click', atalhos);
 document.addEventListener('keydown', e => {
