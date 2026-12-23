@@ -82,6 +82,17 @@ dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;bac
 .vazio{padding:48px 20px;text-align:center;max-width:520px;margin:auto}
 .erro{color:var(--err)}
 @media(min-width:900px){header button{flex:0 0 auto}header #fila{flex:2 1 260px}header #val{flex:1 1 190px}#filtros,#filtros.aberto{display:flex}#abre{display:none}#filtros select{flex:1 1 150px}main{grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr)}.fotos{position:sticky;top:var(--nav,78px);height:calc(100vh - var(--nav,78px) - 108px)}.trilho,.trilho button,.fotos>.vazio{height:100%}footer{justify-content:flex-end}footer button,footer .largo{flex:0 1 auto;order:0}#aviso{bottom:76px}main{padding-bottom:72px}}
+#menu,.legenda{display:none}nav #ant span{font:inherit;color:inherit}
+/* Celular: a foto ocupa quase a tela toda. As listas e os filtros ficam no Menu, que abre de baixo. */
+@media(max-width:899px){:root{--tela:100vh;--alt:max(calc(var(--tela) - 128px),45vh)}@supports(height:1svh){:root{--tela:100svh}}main.especie{--alt:max(calc(var(--tela) - 180px),45vh)}
+#dobra,header{display:none}header.menu{display:flex;position:fixed;inset:auto 0 calc(62px + env(safe-area-inset-bottom)) 0;z-index:5;max-height:calc(var(--tela) - 80px);overflow:auto;padding:12px;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0008}header #abre{display:none}header #val{order:1}header #filtros{display:flex;order:2}header>button{order:3;flex:1 1 28%}
+#passo{position:fixed;inset:auto 0 0 0;top:auto;z-index:6;height:calc(62px + env(safe-area-inset-bottom));box-sizing:border-box;gap:8px;border-bottom:0;border-top:1px solid var(--line);padding:4px 10px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+#passo>button{flex:0 0 auto;min-height:48px;min-width:52px;font-size:16px;padding:4px 12px}#passo #menu{display:block;background:var(--soft);color:var(--ink);font-size:20px}#passo #ant span{display:none}#passo .meio{flex:1 1 auto;min-width:0}#passo #validar{min-height:36px}#passo.so #validar{display:none}#passo.so #onde{font-size:16px}
+.trilho button,.fotos>.vazio{height:var(--alt)}.fotos>.grau{display:none}.legenda{display:block;position:absolute;left:8px;bottom:8px;z-index:1;max-width:72%;background:#000b;color:#fff;border-radius:10px;padding:3px 10px;font-size:15px;line-height:1.3;pointer-events:none}.legenda small{display:block;font-size:12.5px;opacity:.85}
+.painel{padding:8px 12px}.origem{max-width:none;margin-bottom:10px}.origem button{min-height:48px;font-size:17px}h1{font-size:22px}main{padding-bottom:90px}
+footer{position:static;border:0;padding:0 0 10px}
+#prog{position:fixed;inset:0 0 auto 0;z-index:3;padding:4px 12px;font-size:13px;line-height:1.35}
+#aviso{inset:6px 8px auto 8px}#aviso div{padding:2px 2px 2px 12px;font-size:14px}#aviso button{min-height:36px;padding:4px 12px;font-size:14px}}
 @media(prefers-reduced-motion:no-preference){.trilho{scroll-behavior:smooth}}
 </style>
 </head>
@@ -101,7 +112,7 @@ dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;bac
 <button id="limpar">Limpar filtros</button>
 </div>
 </header>
-<nav id="passo" aria-label="Observações da fila" hidden><button id="ant"><b>←</b> Anterior</button><div class="meio"><button id="validar"></button><span id="onde"></span></div><button id="prox">Próxima <b>→</b></button></nav>
+<nav id="passo" aria-label="Observações da fila" hidden><button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="cabeca">☰</button><button id="ant" aria-label="Anterior"><b>←</b><span> Anterior</span></button><div class="meio"><button id="validar"></button><span id="onde"></span></div><button id="prox">Próxima <b>→</b></button></nav>
 <div id="prog" role="status" hidden></div>
 <main id="tela"></main>
 <footer id="barra" hidden></footer>
@@ -345,7 +356,7 @@ function montaFila(manter) {
     ...[...porEstado].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR')).map(([e, l]) => bloco(`${NIVEIS[20]}: ${e}`, l))].filter(Boolean));
   $('#familia').value = v.familia; $('#local').value = v.local;
   const ligados = ['nivel', 'familia', 'local', 'grau'].filter(k => v[k] !== '').length;
-  $('#abre').textContent = ligados ? `Filtros (${ligados})` : 'Filtros'; $('#limpar').hidden = !ligados; pintaDobra();
+  $('#abre').textContent = 'Filtros' + (ligados ? ` (${ligados})` : ''); $('#limpar').hidden = !ligados; pintaDobra();
   fila = base.filter(([id, i]) => FILTROS.every(k => passa[k](i, id))).sort((a, b) => b[1][2] - a[1][2]).map(([id]) => +id);
   $('#ordem').hidden = !deOrigem(v.fila);
   // Na origem, pela data e hora da foto: o mesmo passeio fica junto. Sem data vai para o fim.
@@ -356,11 +367,12 @@ function montaFila(manter) {
   const k = manter ? fila.indexOf(manter) : -1;
   pos = k >= 0 ? k : Math.min(pos, Math.max(0, fila.length - 1));
 }
+const celular = matchMedia('(max-width:899px)'), barra = $('#barra'); // no celular, a barra entra no painel, abaixo do nome
 // A parte de cima pode ficar recolhida; a faixa resume o que está escolhido.
 function pintaDobra() {
   const oculta = guarda.ler('oculta', false), escolhido = id => $('#' + id).selectedOptions[0]?.textContent.replace(/ \([\d.]+\)$/, '') || '';
   const extras = ['nivel', 'familia', 'local', 'grau'].filter(k => $('#' + k).value !== '').map(escolhido);
-  $('#cabeca').hidden = oculta; $('#dobra').setAttribute('aria-expanded', String(!oculta));
+  $('#cabeca').hidden = oculta && !celular.matches; $('#dobra').setAttribute('aria-expanded', String(!oculta));
   $('#dobra').textContent = oculta ? '▼ ' + [escolhido('fila'), ...($('#fila').value === 'n' || modoOrigem() ? [] : [escolhido('val')]), escolhido('grupo'), ...extras].join(' · ') : '▲ Ocultar esta parte';
 }
 const guardaFila = () => { guarda.por('itens9', itens); };
@@ -440,10 +452,10 @@ const alvo = o => ultimaDiferente(idsAtuais(o).filter(i => i.user.id !== EU), me
 
 async function mostra() {
   const minha = ++vez, id = fila[pos], tela = $('#tela');
-  atual = null; $('#barra').hidden = true; pintaPasso();
+  atual = null; barra.hidden = true; pintaPasso();
   if (!id) {
     tela.replaceChildren(h('div', { className: 'vazio' }, h('h1', {}, varrendo ? 'Montando a fila' : 'Nada nesta fila'),
-      h('p', { className: 'mute' }, varrendo ? 'A primeira leitura passa por todas as suas observações e leva menos de um minuto.' : 'Troque a fila ou o grupo acima, ou toque em Atualizar para buscar novidades.')));
+      h('p', { className: 'mute' }, varrendo ? 'A primeira leitura passa por todas as suas observações e leva menos de um minuto.' : 'Escolha outra lista ou outro grupo, ou toque em Atualizar para buscar novidades.')));
     return;
   }
   tela.replaceChildren(h('div', { className: 'vazio mute', id: 'abrindo', role: 'status' }, 'Abrindo a observação...'));
@@ -478,14 +490,16 @@ function pinta(o) {
   const conversa = [...o.identifications.filter(i => !i.hidden && i.taxon).map(i => [i.created_at, linha(i)]), ...o.comments.filter(c => !c.hidden).map(c => [c.created_at, linhaCom(c)])].sort((a, b) => tempo(a[0]) - tempo(b[0])).map(x => x[1]); // na ordem em que foi escrita, como no iNat
   const nComs = o.comments.filter(c => !c.hidden).length, nIds = conversa.length - nComs, novos = conversa.filter(e => e.classList.contains('novo'));
   const ia = h('div', {}), meus = h('div', { className: 'meus' });
+  $('#tela').className = modoOrigem() ? '' : 'especie';
   $('#tela').replaceChildren(...[
-    h('div', { className: 'fotos' }, selo(o), n ? trilho : h('div', { className: 'vazio', style: 'color:#fff' }, 'Esta observação não tem foto.'), n > 1 && [conta,
+    h('div', { className: 'fotos' }, selo(o), h('div', { className: 'legenda' }, o.taxon ? nome(o.taxon) : 'Sem nome', h('small', {}, [GRAUS[o.quality_grade], dia(o.observed_on)].filter(Boolean).join(' · '))), n ? trilho : h('div', { className: 'vazio', style: 'color:#fff' }, 'Esta observação não tem foto.'), n > 1 && [conta,
       h('button', { className: 'seta', style: 'left:8px', 'aria-label': 'Foto anterior', on: { click: () => anda(-1) } }, '‹'), h('button', { className: 'seta', style: 'right:8px', 'aria-label': 'Próxima foto', on: { click: () => anda(1) } }, '›')]),
     h('div', { className: 'painel' },
-      blocoOrigem(o),
+      blocoOrigem(o), !modoOrigem() && h('div', { id: 'acoes' }),
       h('h1', {}, o.taxon ? nome(o.taxon) : 'Sem nome'),
       h('p', { className: 'mute' }, [o.taxon?.preferred_common_name, rank(o.taxon?.rank), fams[0]].filter(Boolean).join(' · ')),
       h('p', { className: 'mute' }, `${o.place_guess || 'Sem local'} · ${dia(o.observed_on)}${o.faves.some(f => (f.user_id ?? f.user?.id) === EU) ? ' · favorita' : ''}${valendo(o) ? ' · espécie validada' : ''}${origemConferida(o) ? ' · origem validada' : ''}`),
+      modoOrigem() && h('div', { id: 'acoes' }),
       !validada(o) && respondida(o.id, itens[o.id] || ['']) && h('div', { className: 'respondida' }, h('p', {}, `Conta como validada: a última palavra foi sua, em ${dia(new Date(vistoEm(o)).toISOString())}.`),
         h('button', { on: { click: () => { reabertas[o.id] = 1; guarda.por('reabertas', reabertas); montaFila(o.id); pinta(o); pintaBarra(); } } }, 'Devolver à lista')),
       porQuePerdeu(o) && h('p', { className: 'perdida' }, porQuePerdeu(o)),
@@ -585,12 +599,14 @@ function amplia(p) {
   d.replaceChildren(h('button', { on: { click: () => d.close() } }, 'Fechar'), h('div', {}, img)); d.showModal();
 }
 function pintaPasso() {
-  $('#passo').hidden = !fila.length; if (!atual) { $('#validar').disabled = true; $('#validar').className = ''; $('#validar').textContent = modoOrigem() ? 'Validar origem' : 'Validar espécie'; } $('#onde').textContent = `${(pos + 1).toLocaleString('pt-BR')} de ${fila.length.toLocaleString('pt-BR')}`;
+  $('#passo').hidden = !fila.length && !celular.matches; if (!atual) { $('#validar').disabled = true; $('#validar').className = ''; $('#validar').textContent = modoOrigem() ? 'Validar origem' : 'Validar espécie'; } $('#onde').textContent = !fila.length ? '' : `${(pos + 1).toLocaleString('pt-BR')} de ${fila.length.toLocaleString('pt-BR')}`;
+  $('#passo').classList.toggle('so', modoOrigem() && !(atual && origemConferida(atual))); // na origem, os botões acima do nome já validam
   $('#ant').disabled = pos === 0; $('#prox').disabled = pos >= fila.length - 1;
   if (fila.length) document.documentElement.style.setProperty('--nav', $('#passo').offsetHeight + 'px');
 }
 function pintaBarra() {
-  const b = $('#barra'), o = atual; if (!o) return;
+  const b = barra, o = atual; if (!o) return;
+  if (celular.matches) $('#acoes').append(b); else if (b.parentElement !== document.body) $('#tela').after(b);
   pintaPasso();
   const v = $('#validar');
   if (modoOrigem()) {
@@ -1253,6 +1269,13 @@ $('#ordem').value = guarda.ler('ordem', 'r');
 $('#ordem').addEventListener('change', e => { guarda.por('ordem', e.target.value); e.target.blur(); pos = 0; montaFila(); mostra(); });
 $('#ant').addEventListener('click', () => vai(-1)); $('#prox').addEventListener('click', () => vai(1));
 $('#abre').addEventListener('click', e => e.currentTarget.setAttribute('aria-expanded', $('#filtros').classList.toggle('aberto')));
+const abreMenu = sim => { $('#cabeca').classList.toggle('menu', sim); $('#menu').textContent = sim ? '✕' : '☰'; $('#menu').setAttribute('aria-expanded', String(sim)); $('#menu').setAttribute('aria-label', sim ? 'Fechar o menu' : 'Menu'); };
+$('#menu').addEventListener('click', () => abreMenu(!$('#cabeca').classList.contains('menu')));
+$('#tela').addEventListener('click', e => { if ($('#cabeca').classList.contains('menu')) { e.stopPropagation(); e.preventDefault(); abreMenu(false); } }, true); // tocar fora só fecha o menu
+for (const b of ['atualizar', 'conta', 'galhas', 'erros', 'ajuda']) $('#' + b).addEventListener('click', () => abreMenu(false));
+$('#fila').addEventListener('change', () => abreMenu(false));
+$('#prog').addEventListener('click', () => { if (!varrendo) $('#prog').hidden = true; });
+celular.addEventListener('change', () => { montaFila(atual?.id); if (atual) { pinta(atual); pintaBarra(); } });
 $('#limpar').addEventListener('click', () => { for (const k of ['nivel', 'familia', 'local', 'grau']) { $('#' + k).value = ''; guarda.por(k, ''); } pos = 0; montaFila(); mostra(); });
 $('#atualizar').addEventListener('click', () => varre(false));
 // Ao voltar para a página depois de 10 minutos, busca novidades sozinho.
