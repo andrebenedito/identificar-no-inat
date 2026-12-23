@@ -70,7 +70,7 @@ dialog h2{margin:0 0 10px;font-size:20px}
 dialog input:not([type=checkbox]),dialog textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft);min-height:46px}
 dialog textarea{min-height:104px}.grade+h3{margin-top:18px}
 label.c{display:flex;gap:10px;align-items:center;min-height:44px}label.c input{width:22px;height:22px;flex:none}
-.registro{height:45vh;font:12.5px/1.5 ui-monospace,Menlo,monospace;white-space:pre;overflow:auto}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{font-size:14.5px;text-align:left}.chips [aria-pressed=true]{background:var(--go);color:var(--goink);border-color:var(--go)}.passos{list-style:none;padding:0;margin:8px 0;line-height:1.8}
+.perdida{border:1.5px solid var(--err);color:var(--err);border-radius:10px;padding:8px 12px;font-weight:650}.registro{height:45vh;font:12.5px/1.5 ui-monospace,Menlo,monospace;white-space:pre;overflow:auto}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{font-size:14.5px;text-align:left}.chips [aria-pressed=true]{background:var(--go);color:var(--goink);border-color:var(--go)}.passos{list-style:none;padding:0;margin:8px 0;line-height:1.8}
 .fim{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;background:var(--bg);justify-content:space-between;align-items:center}.topo h2{margin:0}
 #lupa{width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:0;background:#000}
@@ -303,7 +303,7 @@ function montaFila(manter) {
   const v = Object.fromEntries(FILTROS.map(k => [k, $('#' + k).value]));
   const dispensada = (id, i) => mantidas[id] >= i[2];
   // Validada com novidade que ainda não vi volta para a lista das não validadas.
-  const falta = (i, id) => !i[6] || (temStatus(i, 'p') && !dispensada(id, i)), valOk = (i, id) => !v.val || (v.val === 'n') === falta(i, id);
+  const falta = (i, id) => !i[6] || temNovidade(id, i), valOk = (i, id) => !v.val || (v.val === 'n') === falta(i, id);
   const passa = {
     fila: (i, id) => v.fila === 't' || (v.fila === 'n' && falta(i, id)) || (temStatus(i, v.fila) && !dispensada(id, i)),
     val: (i, id) => v.fila === 'n' || valOk(i, id),
@@ -368,14 +368,30 @@ async function varre(completa) {
       abaixo = r.at(-1).id; await dorme(700);
     }
   };
+  // Comentário não muda a data de atualização da observação: ele só aparece na lista de avisos da conta.
+  const comentadas = async () => {
+    if (!conectado()) return;
+    const depois = guarda.ler('avisosDesde') || new Date(Date.now() - 30 * 864e5).toISOString(), ids = new Set();
+    for (let pagina = 1; pagina <= 20; pagina++) {
+      const r = await api('/observations/updates?' + new URLSearchParams({ observations_by: 'owner', created_after: depois, per_page: 200, page: pagina }));
+      for (const u of r.results) ids.add(u.resource_id);
+      if (r.results.length < 200) break;
+    }
+    const l = [...ids].filter(id => !vistos.has(id));
+    for (let k = 0; k < l.length; k += 100) for (const o of (await api('/observations?' + new URLSearchParams({ id: l.slice(k, k + 100).join(','), user_id: EU, per_page: 200, fields: CAMPOS }), { base: API2 })).results) { vistos.add(o.id); novos[o.id] = classifica(o); }
+  };
   try {
     await Promise.all(desde ? [trilha('')] : ['needs_id', 'casual', 'research'].map(trilha));
+    let semAvisos = '';
+    if (desde) try { await comentadas(); } catch (e) { semAvisos = e instanceof TypeError ? 'sem conexão com o iNat.' : e.message; } // o resto da leitura vale mesmo assim
     await nomeia(novos);
     if (desde) for (const id of vistos) delete itens[id]; else itens = {};
     Object.assign(itens, novos);
-    varredura = inicio; guardaFila(); guarda.por('varredura6', inicio);
-    $('#prog').hidden = true;
-    const atual = fila[pos]; montaFila(atual); if (fila[pos] !== atual || !atual) mostra(); else pintaBarra();
+    varredura = inicio; guardaFila(); guarda.por('varredura6', inicio); if (!desde || (conectado() && !semAvisos)) guarda.por('avisosDesde', inicio);
+    for (const id of vistos) cache.delete(id);
+    confereValidacoes();
+    $('#prog').hidden = !semAvisos; if (semAvisos) $('#prog').textContent = 'Não consegui buscar os comentários novos: ' + semAvisos + ' Toque em Atualizar para tentar de novo.';
+    const atual = fila[pos]; montaFila(atual); if (fila[pos] !== atual || !atual || (vistos.has(atual) && !$('#dlg').open)) mostra(); else pintaBarra();
   } catch (e) { $('#prog').textContent = 'A leitura parou: ' + e.message + ' Toque em Atualizar para tentar de novo.'; if (!fila.length) mostra(); }
   varrendo = false; $('#atualizar').disabled = false;
 }
@@ -417,6 +433,8 @@ async function mostra() {
   }
   if (minha !== vez) return;
   if (!o) { delete itens[id]; guardaFila(); montaFila(); return mostra(); }
+  const velho = itens[id];
+  if (velho && !naSaida(id)) { const c = classifica(o); c[4] = velho[4]; c[5] = velho[5]; itens[id] = c; if (c.join() !== velho.join()) guardaFila(); if (c[6] && id in mantidas && temNovidade(id, c)) confereValidacoes(); }
   atual = o; scrollTo(0, 0); pinta(o); pintaBarra();
   if (fila[pos + 1]) pega(fila[pos + 1]).then(p => p?.photos[0] && (new Image().src = foto(p.photos[0].url, 'large'))).catch(() => {});
 }
@@ -445,7 +463,8 @@ function pinta(o) {
     h('div', { className: 'painel' },
       h('h1', {}, o.taxon ? nome(o.taxon) : 'Sem nome'),
       h('p', { className: 'mute' }, [o.taxon?.preferred_common_name, rank(o.taxon?.rank), fams[0]].filter(Boolean).join(' · ')),
-      h('p', { className: 'mute' }, `${o.place_guess || 'Sem local'} · ${dia(o.observed_on)}${o.faves.some(f => (f.user_id ?? f.user?.id) === EU) ? ' · favorita' : ''}${validada(o) ? ' · validada' : ''}`),
+      h('p', { className: 'mute' }, `${o.place_guess || 'Sem local'} · ${dia(o.observed_on)}${o.faves.some(f => (f.user_id ?? f.user?.id) === EU) ? ' · favorita' : ''}${valendo(o) ? ' · validada' : ''}`),
+      porQuePerdeu(o) && h('p', { className: 'perdida' }, porQuePerdeu(o)),
       blocoGrau(o),
       h('p', {}, h('a', { href: `${SITE}/observations/${o.id}`, target: '_blank', rel: 'noopener' }, 'Abrir no iNat')),
       h('div', { className: 'ia' }, h('button', { on: { click: () => pedeEspecialista(o) } }, 'Pedir ajuda a especialista'), n > 0 && o.taxon?.iconic_taxon_name === 'Plantae' && h('button', { on: { click: () => galha(o) } }, 'Tem galha'), n > 0 && h('button', { on: { click: () => fotosPraPostar(o) } }, 'Fotos para o Facebook')),
@@ -548,7 +567,7 @@ function pintaPasso() {
 function pintaBarra() {
   const b = $('#barra'), o = atual; if (!o) return;
   pintaPasso();
-  const a = alvo(o), ja = validada(o), v = $('#validar');
+  const a = alvo(o), ja = valendo(o), v = $('#validar');
   v.disabled = false; v.className = ja ? 'sim' : ''; v.textContent = ja ? '✓ Validada' : 'Validar'; v.title = ja ? 'Clique para tirar a validação' : 'Põe a tag "validado" no iNat e passa para a próxima';
   b.replaceChildren(...[
     h('button', { on: { click: () => comenta(o) } }, 'Comentar'),
@@ -557,14 +576,38 @@ function pintaBarra() {
   b.hidden = false;
 }
 const vai = d => { const p = pos + d; if (p >= 0 && p < fila.length) { pos = p; mostra(); } };
+// Validação perdida: alguém comentou, sugeriu outro nome ou discordou depois de André validar. A tag sai do iNat e a planta volta para a lista.
+let perdidas = guarda.ler('perdidas', {}); // id -> data do que tirou a validação
+const temNovidade = (id, i) => /[dmg]/.test(i[0]) && !(mantidas[id] >= i[2]);
+const valendo = o => validada(o) && !temNovidade(o.id, itens[o.id] || ['']);
+function confereValidacoes() {
+  for (const [id, i] of Object.entries(itens)) {
+    // Sem o registro deste aparelho não dá para saber se a conversa é de antes da validação: aí só volta para a lista.
+    if (!i[6] || !(id in mantidas) || !temNovidade(id, i)) continue;
+    perdidas[id] = i[2];
+    if (conectado() && !guarda.ler('travaTag') && !saida.some(s => s.obs === +id)) saida.push({ chave: Date.now() + '-' + id, obs: +id, quando: 0, auto: true, valida: false, item: i });
+  }
+  guarda.por('perdidas', perdidas); guardaSaida(); solta();
+}
+function porQuePerdeu(o) {
+  if (validada(o) ? valendo(o) : !perdidas[o.id]) return '';
+  const quando = perdidas[o.id] || itens[o.id]?.[2], eh = x => tempo(x.created_at) === quando, c = o.comments.find(eh), i = o.identifications.find(eh), x = c || i;
+  if (!x) return 'Validação perdida: há novidade na conversa.';
+  return `Validação perdida: ${c ? 'novo comentário' : i.disagreement ? 'discordância' : i.body ? 'identificação com comentário' : 'outro nome sugerido'} de @${x.user.login} em ${hora(x.created_at)}.`;
+}
 function valida(o) {
   if (pedeConta()) return;
   if (guarda.ler('travaTag')) return aviso('A validação está parada: um envio anterior mexeu nas fotos. Confira no iNat.');
-  // Já validada, mas com novidade: validar de novo só tira a novidade da fila.
-  if (validada(o) && temStatus(itens[o.id] || [''], 'p') && !(mantidas[o.id] >= itens[o.id][2])) { vista(o.id); montaFila(); mostra(); return aviso('Continua validada.'); }
+  if (validada(o) && !valendo(o)) {
+    // A tag ainda está lá: cancela a retirada, se não começou, e a validação volta a valer.
+    if (saida.some(s => s.obs === o.id && s.auto && s.enviando)) return aviso('Estou tirando a validação antiga. Toque em Validar de novo em instantes.');
+    saida = saida.filter(s => !(s.obs === o.id && s.auto)); guardaSaida();
+    vista(o.id); montaFila(); mostra(); return aviso('Validada de novo.');
+  }
   poeNaSaida(o, { valida: !validada(o) });
 }
-const vista = id => { mantidas[id] = itens[id]?.[2] || Date.now(); guarda.por('mantidas', mantidas); };
+const vista = id => { mantidas[id] = itens[id]?.[2] || Date.now(); guarda.por('mantidas', mantidas); if (perdidas[id]) { delete perdidas[id]; guarda.por('perdidas', perdidas); } };
+const ultimaFala = o => Math.max(0, ...[...o.identifications, ...o.comments].filter(x => x.user.id !== EU && !x.hidden).map(x => tempo(x.created_at)));
 
 // ---------- marcações: cultivada, favorita e anotações ----------
 // Vão na hora, com Desfazer, porque o iNat permite reverter cada uma.
@@ -1060,10 +1103,10 @@ const pintaConta = () => { $('#conta').textContent = conectado() ? 'Conta' : 'Co
 
 // ---------- saída: espera o Desfazer e envia, um por vez ----------
 let saida = guarda.ler('saida', []), enviando = false;
-const naSaida = id => saida.some(s => s.obs === id);
+const naSaida = id => saida.some(s => s.obs === id && !s.auto);
 const guardaSaida = () => guarda.por('saida', saida);
 function poeNaSaida(o, acao) {
-  const s = { chave: Date.now() + '-' + o.id, obs: o.id, quando: Date.now() + ESPERA, item: itens[o.id] || null, ia: !!acao.ia, texto: acao.texto || '', comentario: acao.comentario || '', discordo: acao.discordo, valida: acao.valida, taxon: acao.taxon ? { id: acao.taxon.id, name: acao.taxon.name, ancestor_ids: acao.taxon.ancestor_ids } : null };
+  const s = { chave: Date.now() + '-' + o.id, obs: o.id, quando: Date.now() + ESPERA, item: itens[o.id] || null, ia: !!acao.ia, texto: acao.texto || '', comentario: acao.comentario || '', discordo: acao.discordo, valida: acao.valida, fala: acao.valida ? ultimaFala(o) : 0, taxon: acao.taxon ? { id: acao.taxon.id, name: acao.taxon.name, ancestor_ids: acao.taxon.ancestor_ids } : null };
   saida.push(s); guardaSaida(); montaFila(); mostra(); pintaSaida(); setTimeout(solta, ESPERA + 50);
 }
 function desfaz(s) {
@@ -1093,6 +1136,7 @@ async function solta() {
     cache.delete(s.obs);
     const o = await pega(s.obs);
     if (!o) throw new Error('A observação não existe mais no iNat.');
+    if (s.valida && ultimaFala(o) > s.fala) throw new Error('Chegou novidade na conversa enquanto você validava. Descarte, leia e valide de novo.');
     if (s.comentario && !o.comments.some(c => c.user.id === EU && limpa(c.body) === s.comentario))
       await api('/comments', { metodo: 'POST', corpo: { comment: { parent_type: 'Observation', parent_id: s.obs, body: s.comentario } } });
     if (s.taxon && meuId(o)?.taxon.id !== s.taxon.id)
@@ -1103,16 +1147,21 @@ async function solta() {
     if (s.taxon) { for (const i of o.identifications) if (i.user.id === EU) i.current = false; o.identifications.push({ current: true, user: { id: EU }, taxon: s.taxon, created_at: agora }); }
     const c = classifica(o);
     c[4] = s.item?.[4] || 0; c[5] = s.item?.[5] || []; itens[s.obs] = c;
-    if (s.valida || (s.valida === undefined && c[0] === 's')) vista(s.obs);
+    if (s.valida || (s.valida === undefined && c[0] === 's' && !c[6])) vista(s.obs);
+    if (s.auto && atual?.id === s.obs) { atual = o; pinta(o); pintaBarra(); }
     saida = saida.filter(x => x !== s); guardaFila(); montaFila(atual?.id); pintaPasso();
-  } catch (e) { s.erro = e instanceof TypeError ? 'Sem conexão com o iNat.' : e.message; }
+  } catch (e) {
+    s.erro = e instanceof TypeError ? 'Sem conexão com o iNat.' : e.message;
+    // A retirada automática tenta de novo na próxima busca de novidades; aqui só fica no registro.
+    if (s.auto) { anota1('não tirei a validação: ' + s.erro, { pedido: 'observação ' + s.obs }); saida = saida.filter(x => x !== s); }
+  }
   delete s.enviando; enviando = false; cache.delete(s.obs); guardaSaida(); pintaSaida(); solta();
 }
 let avisos = [];
 function aviso(texto, botao) { const a = { texto, botao }; avisos = [a]; pintaSaida(); setTimeout(() => { avisos = avisos.filter(x => x !== a); pintaSaida(); }, ESPERA); }
 function pintaSaida() {
   const linhas = avisos.map(a => h('div', {}, a.texto, a.botao && h('button', { on: { click: () => { avisos = []; a.botao.faz(); pintaSaida(); } } }, a.botao.texto)));
-  const erros = saida.filter(s => s.erro), vivos = saida.filter(s => !s.erro), s = vivos.at(-1);
+  const erros = saida.filter(s => s.erro && !s.auto), vivos = saida.filter(s => !s.erro && !s.auto), s = vivos.at(-1);
   if (erros.length) linhas.push(h('div', {}, `${erros.length === 1 ? '1 envio falhou' : erros.length + ' envios falharam'}. ${erros[0].erro}`,
     h('button', { on: { click: () => { for (const x of erros) { delete x.erro; x.quando = 0; } guardaSaida(); pintaSaida(); solta(); } } }, 'Reenviar'),
     h('button', { on: { click: () => desfaz(erros[0]) } }, 'Descartar')));
@@ -1140,6 +1189,8 @@ $('#ant').addEventListener('click', () => vai(-1)); $('#prox').addEventListener(
 $('#abre').addEventListener('click', e => e.currentTarget.setAttribute('aria-expanded', $('#filtros').classList.toggle('aberto')));
 $('#limpar').addEventListener('click', () => { for (const k of ['nivel', 'familia', 'local', 'grau']) { $('#' + k).value = ''; guarda.por(k, ''); } pos = 0; montaFila(); mostra(); });
 $('#atualizar').addEventListener('click', () => varre(false));
+// Ao voltar para a página depois de 10 minutos, busca novidades sozinho.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#dlg').open && varredura && Date.now() - Date.parse(varredura) > 12 * 60000) varre(false); });
 $('#conta').addEventListener('click', abreConta);
 // Mesmas teclas da página Identificar do iNat.
 let prefixo = '', relogio, luz = 1;
