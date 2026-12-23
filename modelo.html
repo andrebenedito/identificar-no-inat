@@ -52,7 +52,7 @@ p{margin:4px 0}.mute{color:var(--mute);font-size:14.5px}
 h3{font-size:15px;margin:14px 0 4px;color:var(--mute);font-weight:650}.escolhe{display:flex;gap:8px;margin-bottom:4px}.escolhe>*{flex:1 1 50%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--soft)}
 .meus .tx{grid-template-columns:52px minmax(0,1fr);padding:6px 0}.mais{width:100%}
 .nome{border:0;padding:0;min-height:0;background:none;text-align:left;color:inherit;text-decoration:underline;text-decoration-color:var(--mute);text-underline-offset:3px}
-.pega{position:relative}.pega[aria-pressed=false] img{opacity:.35}.pega::after{content:'✓';position:absolute;right:6px;top:6px;width:28px;height:28px;border-radius:99px;background:var(--go);color:var(--goink);display:grid;place-items:center;font-weight:700;border:2px solid #fff}.pega[aria-pressed=false]::after{content:'';background:#0006}
+.pega{position:relative}.pega[aria-pressed=false] img{opacity:.35}.grade.clara .pega img{opacity:1}.pega::after{content:'✓';position:absolute;right:6px;top:6px;width:28px;height:28px;border-radius:99px;background:var(--go);color:var(--goink);display:grid;place-items:center;font-weight:700;border:2px solid #fff}.pega[aria-pressed=false]::after{content:'';background:#0006}
 .grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.grade button{border:0;padding:0;border-radius:8px;overflow:hidden;background:var(--soft);aspect-ratio:1}.grade img{width:100%;height:100%;object-fit:cover;display:block}
 .fim.pe p{flex:1 1 100%}.fim.pe{flex-wrap:wrap;position:sticky;bottom:-18px;margin:12px 0 -18px;padding:10px 0 18px;background:var(--bg)}
 footer{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--line);padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:6px;z-index:2}
@@ -70,7 +70,7 @@ dialog h2{margin:0 0 10px;font-size:20px}
 dialog input:not([type=checkbox]),dialog textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft);min-height:46px}
 dialog textarea{min-height:104px}.grade+h3{margin-top:18px}
 label.c{display:flex;gap:10px;align-items:center;min-height:44px}label.c input{width:22px;height:22px;flex:none}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{font-size:14.5px;text-align:left}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{font-size:14.5px;text-align:left}.chips [aria-pressed=true]{background:var(--go);color:var(--goink);border-color:var(--go)}.passos{list-style:none;padding:0;margin:8px 0;line-height:1.8}
 .fim{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;background:var(--bg);justify-content:space-between;align-items:center}.topo h2{margin:0}
 #lupa{width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0;padding:0;background:#000}
@@ -90,7 +90,7 @@ dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;bac
 <header id="cabeca">
 <select id="fila" aria-label="Status"></select>
 <select id="val" aria-label="Validação"><option value="n">Ainda não validei</option><option value="j">Já validei</option><option value="">Validadas ou não</option></select>
-<button id="abre" aria-expanded="false" aria-controls="filtros">Filtros</button><button id="atualizar">Atualizar</button><button id="conta">Conectar</button><button id="ajuda">Atalhos</button>
+<button id="abre" aria-expanded="false" aria-controls="filtros">Filtros</button><button id="atualizar">Atualizar</button><button id="conta">Conectar</button><button id="galhas">Galhas</button><button id="ajuda">Atalhos</button>
 <div id="filtros">
 <select id="grupo" aria-label="Grupo"><option value="Plantae">Plantas</option><option value="Fungi">Fungos</option><option value="A">Animais</option><option value="">Todos os grupos</option></select>
 <select id="nivel" aria-label="Nível da identificação"></select>
@@ -207,7 +207,7 @@ async function api(caminho, { metodo = 'GET', corpo, base = API } = {}) {
 
 // ---------- fila ----------
 // itens: id -> [status, grupo, data da última novidade, grau, id da família, ids dos lugares, 1 se validada, nível do nome no iNat (rank_level; 0 = sem nome)]. Um item pode ter mais de um status (ex.: 'dm').
-const STATUS = { t: 'Todas as minhas observações', p: 'Tudo o que espera por mim', d: 'Sugestão diferente da minha', m: 'Comentário sem resposta', g: 'Discordam da minha espécie, sem dar outra', v: 'Já respondi, nomes ainda diferentes', s: 'Só a minha ID' };
+const STATUS = { t: 'Todas as minhas observações', n: 'Minhas observações que faltam validar', p: 'Tudo o que espera por mim', d: 'Sugestão diferente da minha', m: 'Comentário sem resposta', g: 'Discordam da minha espécie, sem dar outra', v: 'Já respondi, nomes ainda diferentes', s: 'Só a minha ID' };
 const NOMES = { '': ['Qualquer nível', () => true], x: ['Ainda sem espécie', n => !n || n > 10], e: ['Espécie', n => n > 0 && n <= 10], g: ['Só gênero', n => n > 10 && n <= 20], f: ['Só família, tribo ou subfamília', n => n > 20 && n <= 33],
   o: ['Só ordem, classe ou filo', n => n > 33 && n < 70], r: ['Só reino (Plantae, Fungi...)', n => n >= 70], n: ['Sem nome', n => !n] };
 const VALIDACAO = { n: 'Ainda não validei', j: 'Já validei', '': 'Validadas ou não' };
@@ -267,10 +267,11 @@ const grupoDe = g => g === 'Plantae' || g === 'Fungi' ? g : g && g !== 'Protozoa
 function montaFila(manter) {
   const v = Object.fromEntries(FILTROS.map(k => [k, $('#' + k).value]));
   const dispensada = (id, i) => mantidas[id] >= i[2];
+  // Validada com novidade que ainda não vi volta para a lista das não validadas.
+  const falta = (i, id) => !i[6] || (temStatus(i, 'p') && !dispensada(id, i)), valOk = (i, id) => !v.val || (v.val === 'n') === falta(i, id);
   const passa = {
-    fila: (i, id) => v.fila === 't' || (temStatus(i, v.fila) && !dispensada(id, i)),
-    // Validada com novidade que ainda não vi volta para a lista das não validadas.
-    val: (i, id) => !v.val || (v.val === 'n') === (!i[6] || (temStatus(i, 'p') && !dispensada(id, i))),
+    fila: (i, id) => v.fila === 't' || (v.fila === 'n' && falta(i, id)) || (temStatus(i, v.fila) && !dispensada(id, i)),
+    val: (i, id) => v.fila === 'n' || valOk(i, id),
     grupo: i => !v.grupo || grupoDe(i[1]) === v.grupo, grau: i => !v.grau || i[3] === v.grau,
     nivel: i => NOMES[v.nivel][1](i[7]),
     familia: i => v.familia === '' || i[4] === +v.familia, local: i => !v.local || i[5].includes(+v.local),
@@ -278,9 +279,10 @@ function montaFila(manter) {
   const base = Object.entries(itens).filter(([id]) => !naSaida(+id));
   // Cada lista mostra quantas observações sobram com os outros filtros ligados.
   const sem = k => base.filter(([id, i]) => FILTROS.every(x => x === k || passa[x](i, id)));
-  const conta = n => ` (${n.toLocaleString('pt-BR')})`, porStatus = sem('fila'), porVal = sem('val');
-  for (const op of $('#fila').options) op.textContent = STATUS[op.value] + conta(porStatus.filter(([id, i]) => op.value === 't' || (temStatus(i, op.value) && !dispensada(id, i))).length);
-  for (const op of $('#val').options) op.textContent = VALIDACAO[op.value] + conta(porVal.filter(([id, i]) => !op.value || (op.value === 'n') === (!i[6] || (temStatus(i, 'p') && !dispensada(id, i)))).length);
+  const conta = n => ` (${n.toLocaleString('pt-BR')})`, outros = base.filter(([id, i]) => FILTROS.every(x => x === 'fila' || x === 'val' || passa[x](i, id))), porStatus = outros.filter(([id, i]) => valOk(i, id)), porVal = sem('val');
+  for (const op of $('#fila').options) op.textContent = STATUS[op.value] + conta(op.value === 't' ? outros.length : op.value === 'n' ? outros.filter(([id, i]) => falta(i, id)).length : porStatus.filter(([id, i]) => temStatus(i, op.value) && !dispensada(id, i)).length);
+  $('#val').hidden = v.fila === 'n'; // a fila já diz isso
+  for (const op of $('#val').options) op.textContent = VALIDACAO[op.value] + conta(porVal.filter(([id, i]) => !op.value || (op.value === 'n') === falta(i, id)).length);
   const porNivel = sem('nivel');
   for (const op of $('#nivel').options) op.textContent = NOMES[op.value][0] + conta(porNivel.filter(([, i]) => NOMES[op.value][1](i[7])).length);
   const soma = l => { const c = new Map(); for (const x of l) c.set(x, (c.get(x) || 0) + 1); return c; };
@@ -307,7 +309,7 @@ function pintaDobra() {
   const oculta = guarda.ler('oculta', false), escolhido = id => $('#' + id).selectedOptions[0]?.textContent.replace(/ \([\d.]+\)$/, '') || '';
   const extras = ['nivel', 'familia', 'local', 'grau'].filter(k => $('#' + k).value !== '').map(escolhido);
   $('#cabeca').hidden = oculta; $('#dobra').setAttribute('aria-expanded', String(!oculta));
-  $('#dobra').textContent = oculta ? '▼ ' + [escolhido('fila'), escolhido('val'), escolhido('grupo'), ...extras].join(' · ') : '▲ Ocultar esta parte';
+  $('#dobra').textContent = oculta ? '▼ ' + [escolhido('fila'), ...($('#fila').value === 'n' ? [] : [escolhido('val')]), escolhido('grupo'), ...extras].join(' · ') : '▲ Ocultar esta parte';
 }
 const guardaFila = () => { guarda.por('itens6', itens); };
 async function varre(completa) {
@@ -411,7 +413,7 @@ function pinta(o) {
       h('p', { className: 'mute' }, `${o.place_guess || 'Sem local'} · ${dia(o.observed_on)}${o.faves.some(f => (f.user_id ?? f.user?.id) === EU) ? ' · favorita' : ''}${validada(o) ? ' · validada' : ''}`),
       blocoGrau(o),
       h('p', {}, h('a', { href: `${SITE}/observations/${o.id}`, target: '_blank', rel: 'noopener' }, 'Abrir no iNat')),
-      h('div', { className: 'ia' }, h('button', { on: { click: () => pedeEspecialista(o) } }, 'Pedir ajuda a especialista'), n > 0 && h('button', { on: { click: () => fotosPraPostar(o) } }, 'Fotos para o Facebook')),
+      h('div', { className: 'ia' }, h('button', { on: { click: () => pedeEspecialista(o) } }, 'Pedir ajuda a especialista'), n > 0 && o.taxon?.iconic_taxon_name === 'Plantae' && h('button', { on: { click: () => galha(o) } }, 'Tem galha'), n > 0 && h('button', { on: { click: () => fotosPraPostar(o) } }, 'Fotos para o Facebook')),
       textoAnotacoes(o) && h('p', { className: 'mute' }, textoAnotacoes(o)),
       o.description && h('p', {}, limpa(o.description)),
       h('h2', {}, 'Conversa'),
@@ -763,6 +765,135 @@ async function pedeEspecialista(o, escolhido) {
   }
 }
 
+// ---------- galhas ----------
+// No iNat a galha é outra observação: a planta fica na original, e a nova leva o nome do causador,
+// a anotação Evidence of Presence = Gall e o campo Host Plant ID com a planta.
+const GALHA = 'term_id=22&term_value_id=29', HOSPEDEIRA = 6586, BRASIL = 6878;
+const CAUSADORES = [[47158, 'Insecta', 'class', 'Inseto, não sei qual'], [55699, 'Cecidomyiidae', 'family', 'Mosquinha-de-galha']];
+const PRIVADO = ['open', 'obscured', 'private'];
+let galhas = guarda.ler('galhas', {}); // id da planta -> [{ uuid, id, passos }]; guarda o que falta enviar se a conexão cair
+const link = (url, texto) => h('a', { href: url, target: '_blank', rel: 'noopener' }, texto);
+async function galha(o) {
+  if (pedeConta()) return;
+  const meia = (galhas[o.id] || []).find(g => g.passos.some(p => !p.feito));
+  if (meia) return criaGalha(o, meia);
+  let f;
+  try { f = (await api('/observations/' + o.id)).results[0]; } catch (e) { return aviso(e.message); } // relê com a conta, para ter o local exato
+  if (atual !== o || !f) return;
+  const ponto = f.private_location || (f.obscured ? null : f.location);
+  if (!ponto && (f.location || f.obscured)) return aviso('O iNat não mostrou o local exato desta planta. Conecte a conta de novo e tente outra vez.');
+  // A planta pode estar escondida por ser espécie ameaçada: a galha herda a proteção, senão revelaria o ponto.
+  const geo = PRIVADO[Math.max(f.obscured ? 1 : 0, PRIVADO.indexOf(f.geoprivacy), PRIVADO.indexOf(f.taxon_geoprivacy))];
+  const escolhidas = new Set(o.photos.length === 1 ? [0] : []), lista = h('div', {}), jaTem = h('div', {}), estado = h('p', { className: 'mute', role: 'status' });
+  let causador = CAUSADORES[0];
+  const opcoes = h('div', { className: 'chips' }), pintaCausador = extra => opcoes.replaceChildren(...[...CAUSADORES, ...(extra ? [extra] : [])].map(c => h('button', { 'aria-pressed': String(c[0] === causador[0]), on: { click: () => { causador = c; pintaCausador(extra); } } }, c[3] ? `${c[3]} (${c[1]})` : c[1])));
+  const usa = t => { causador = [t.id, t.name, t.rank]; pintaCausador(causador); lista.replaceChildren(); campo.value = ''; };
+  let relogioBusca, pedido = 0;
+  const campo = h('input', { type: 'search', placeholder: 'Outro causador: nome científico', autocomplete: 'off', 'aria-label': 'Outro causador', on: { input: () => {
+    clearTimeout(relogioBusca); const q = campo.value.trim(), eu = ++pedido;
+    if (q.length < 2) return lista.replaceChildren();
+    relogioBusca = setTimeout(async () => {
+      try { const r = await api('/taxa/autocomplete?' + new URLSearchParams({ q, per_page: 8, locale: 'pt-BR', preferred_place_id: BRASIL, is_active: true })); if (eu === pedido) lista.replaceChildren(...r.results.filter(t => t.iconic_taxon_name !== 'Plantae').map(t => linhaTaxon(t, '', () => usa(t)))); }
+      catch (e) { if (eu === pedido) lista.replaceChildren(h('p', { className: 'erro' }, e.message)); }
+    }, 300);
+  } } });
+  const texto = h('textarea', { 'aria-label': 'Descrição', value: `Galha em ${o.taxon.name}. Planta: ${SITE}/observations/${o.id}` }), avisa = h('input', { type: 'checkbox' });
+  const dado = (t, v) => h('p', {}, h('b', {}, t + ': '), v);
+  const cria = h('button', { className: 'go', on: { click: () => {
+    const fotos = [...escolhidas].sort((a, b) => a - b).map(k => o.photos[k].id), [lat, lng] = ponto ? ponto.split(',').map(Number) : [];
+    if (!fotos.length) { estado.textContent = 'Escolha ao menos uma foto em que a galha apareça.'; return estado.scrollIntoView({ block: 'nearest' }); }
+    const uuid = crypto.randomUUID(), passo = (nome, caminho, corpo) => ({ nome, caminho, corpo });
+    const g = { uuid, dia: f.observed_on, geo, fotos: fotos.length, passos: [
+      passo('Criar a observação', '/observations', { observation: { uuid, taxon_id: causador[0], observed_on_string: f.time_observed_at || f.observed_on || '', description: texto.value.trim(), geoprivacy: geo,
+        ...(ponto ? { latitude: lat, longitude: lng, positional_accuracy: f.positional_accuracy ?? '', place_guess: f.private_place_guess || f.place_guess || '' } : {}) } }),
+      ...fotos.map((photo_id, k) => passo(`Pôr a foto ${k + 1}`, '/observation_photos', { observation_photo: { observation_id: 0, photo_id, position: k, uuid: crypto.randomUUID() } })),
+      passo('Anotar como galha', '/annotations', { annotation: { resource_type: 'Observation', resource_id: 0, controlled_attribute_id: 22, controlled_value_id: 29 } }),
+      passo('Registrar a planta hospedeira', '/observation_field_values', { observation_field_value: { observation_id: 0, observation_field_id: HOSPEDEIRA, value: String(o.taxon.id) } }),
+      ...(avisa.checked ? [passo('Comentar na planta', '/comments', { comment: { parent_type: 'Observation', parent_id: o.id, body: `A galha desta planta está em uma observação separada: ${SITE}/observations/` } })] : [])] };
+    galhas[o.id] = [...(galhas[o.id] || []), g];
+    if (!guarda.por('galhas', galhas)) { galhas[o.id].pop(); estado.textContent = 'Este navegador não deixou guardar o envio. Libere espaço e tente de novo.'; return; }
+    criaGalha(o, g);
+  } } }, 'Criar no iNat');
+  janela(h('div', { className: 'fim topo' }, h('h2', {}, 'Observação da galha'), h('button', { on: { click: fecha } }, 'Fechar')),
+    h('p', { className: 'mute' }, 'A planta continua como está. A galha vira uma segunda observação, com o nome de quem a causou.'), jaTem,
+    h('h3', {}, 'Fotos em que a galha aparece'), h('div', { className: 'grade clara' }, o.photos.map((p, k) => { const b = h('button', { className: 'pega', 'aria-pressed': String(escolhidas.has(k)), 'aria-label': `Foto ${k + 1}`, on: { click: () => {
+      if (!escolhidas.delete(k)) escolhidas.add(k);
+      b.setAttribute('aria-pressed', String(escolhidas.has(k))); estado.textContent = '';
+    } } }, h('img', { src: foto(p.url, 'medium'), alt: '' })); return b; })),
+    h('h3', {}, 'Quem causou'), opcoes, campo, lista,
+    h('h3', {}, 'O que vai junto'), dado('Planta hospedeira', nome(o.taxon)), dado('Data', dia(f.observed_on)), dado('Local', `${f.private_place_guess || f.place_guess || 'sem local'}${{ obscured: ' (localização obscurecida)', private: ' (localização privada)' }[geo] || ''}`), dado('Anotação', 'galha (Evidence of Presence: Gall)'),
+    h('h3', {}, 'Descrição'), texto, h('label', { className: 'c' }, avisa, 'Deixar também um comentário na planta, com o link da galha'),
+    h('div', { className: 'fim pe' }, estado, h('button', { on: { click: () => estudaGalhas(o) } }, 'Estudar galhas'), cria));
+  $('#dlg').scrollTop = 0; pintaCausador();
+  if (f.observed_on) try { // galhas que ele já publicou no mesmo dia, para não repetir
+    const r = (await api(`/observations?user_id=${EU}&on=${f.observed_on}&${GALHA}&per_page=10`)).results;
+    if (r.length) jaTem.replaceChildren(h('p', {}, h('b', {}, 'Você já tem galha publicada neste dia: '), ...r.flatMap((x, k) => [k ? ', ' : '', link(`${SITE}/observations/${x.id}`, x.taxon?.name || 'sem nome')]), '. Confira se não é a mesma.'));
+  } catch { /* só um lembrete */ }
+}
+let criando = false;
+async function criaGalha(o, g) {
+  const lista = h('ul', { className: 'passos' }), estado = h('div', { role: 'status' }), pe = h('div', { className: 'fim pe' });
+  const pintaPassos = () => lista.replaceChildren(...g.passos.map(p => h('li', {}, (p.feito ? '✓ ' : p.erro ? '✗ ' : '○ ') + p.nome + (p.erro ? ': ' + p.erro : ''))));
+  const abre = () => link(`${SITE}/observations/${g.id}`, 'Abrir a galha no iNat'), salva = () => guarda.por('galhas', galhas);
+  janela(h('h2', {}, 'Observação da galha'), lista, estado, pe); pintaPassos();
+  if (criando) return estado.replaceChildren(h('p', {}, 'O envio já está em andamento.'));
+  criando = true; pe.replaceChildren(h('p', { className: 'mute' }, 'Enviando...'));
+  for (const p of g.passos) {
+    if (p.feito) continue;
+    delete p.erro;
+    try {
+      if (p.caminho === '/observations') {
+        // O uuid é o mesmo em toda tentativa: se o iNat já criou e a resposta se perdeu, aproveita a que existe.
+        let achada = p.tentou && await api(`/observations/${g.uuid}?fields=(id:!t)`, { base: API2 }).then(r => r.results[0]?.id, e => { if (e.status === 404) return 0; throw e; });
+        if (!achada) { p.tentou = true; salva(); const r = await api(p.caminho, { metodo: 'POST', corpo: p.corpo }); achada = (Array.isArray(r) ? r[0] : r.results?.[0] || r)?.id; }
+        if (!achada) throw new Error('o iNat não devolveu o número da observação');
+        g.id = achada;
+      } else {
+        const [[tipo, c]] = Object.entries(p.corpo), corpo = { [tipo]: { ...c } };
+        if (tipo === 'comment') corpo.comment.body += g.id; else corpo[tipo][tipo === 'annotation' ? 'resource_id' : 'observation_id'] = g.id;
+        await api(p.caminho, { metodo: 'POST', corpo });
+      }
+      p.feito = true;
+    } catch (e) { p.erro = e instanceof TypeError ? 'sem conexão com o iNat' : e.message; }
+    salva(); pintaPassos();
+    if (!g.id) break; // sem a observação não há onde pôr o resto
+  }
+  criando = false; cache.delete(o.id);
+  const faltam = g.passos.filter(p => !p.feito).length;
+  pe.replaceChildren(h('button', { on: { click: fecha } }, 'Fechar'), ...(faltam ? [
+    h('button', { on: { click: () => { galhas[o.id] = galhas[o.id].filter(x => x !== g); salva(); fecha(); } } }, 'Deixar assim'), h('button', { className: 'go', on: { click: () => criaGalha(o, g) } }, 'Tentar o que faltou')] : []));
+  if (!g.id) return estado.replaceChildren(h('p', { className: 'erro' }, 'A observação ainda não foi criada.'));
+  estado.replaceChildren(h('p', {}, faltam ? 'A observação existe, mas falta uma parte. ' : 'Observação da galha criada. ', abre()));
+  if (faltam) return;
+  try { // confere no iNat o que ficou gravado
+    await dorme(2500);
+    const n = (await api('/observations/' + g.id)).results[0], ruim = [];
+    if (n.photos.length !== g.fotos) ruim.push(`${n.photos.length} de ${g.fotos} fotos`);
+    if (n.observed_on !== g.dia) ruim.push('data ' + dia(n.observed_on));
+    if ((n.geoprivacy || 'open') !== g.geo) ruim.push('privacidade do local');
+    estado.append(h('p', { className: ruim.length ? 'erro' : 'mute' }, ruim.length ? `Confira no iNat: ${ruim.join(', ')}.` : 'Conferido no iNat: fotos, data e privacidade do local estão certas.'));
+  } catch { estado.append(h('p', { className: 'mute' }, 'Ainda não consegui conferir no iNat. Abra a galha para ver.')); }
+}
+const LEITURAS = [
+  ['https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/926270/1/documento337.pdf', 'Insetos galhadores da pitangueira e do araçazeiro', 'Embrapa, 2011, em português. Bom começo: tipos de galha, ciclo e inimigos naturais.'],
+  ['https://new.scielo.br/j/bn/a/Xntr3rLg9pXhGWnFQGGStrk/?lang=en', 'Galhas de insetos em Asteraceae no Brasil', 'Revisão de 2022, em inglês: 487 tipos de galha em 157 plantas.'],
+  ['https://www.scielo.br/j/rbent/a/8bcZtCVnSbXzcZdgZ7wPFsz/', 'Galhas da Estação Ecológica de Jataí (Cerrado, SP)', 'Inventário de 2026, em inglês.'],
+  ['https://scielo.br/j/aabc/a/VKgZcWbMBvmZxR7Vr3h9Btn/?lang=en', 'Galhas da Serra da Bodoquena (Mata Atlântica, MS)', 'Inventário de 2023, em inglês.'],
+  [SITE + '/pages/galls', 'Tudo sobre galhas, no iNat', 'Como fotografar e publicar, em inglês.'],
+  [SITE + '/projects/galhas-la', 'Projeto Galhas-lá', 'Projeto brasileiro de registro de galhas no iNat.']];
+function estudaGalhas(o) {
+  const minhas = h('div', {}), comuns = h('div', {}), nesta = o?.taxon && `${SITE}/observations?${GALHA}&${encodeURIComponent('field:Host Plant ID')}=${o.taxon.id}`;
+  janela(h('div', { className: 'fim topo' }, h('h2', {}, 'Galhas'), h('button', { on: { click: fecha } }, 'Fechar')),
+    nesta && h('p', {}, link(nesta, `Galhas em ${o.taxon.name} no iNat`)), h('p', {}, link(`${SITE}/observations?${GALHA}&place_id=${BRASIL}`, 'Todas as galhas do Brasil no iNat')),
+    h('h3', {}, 'Minhas galhas'), minhas, h('h3', {}, 'As mais registradas no Brasil'), comuns,
+    h('h3', {}, 'Para ler'), LEITURAS.map(([u, t, d]) => h('p', {}, link(u, t), h('br'), h('span', { className: 'mute' }, d))));
+  $('#dlg').scrollTop = 0;
+  const poe = async (caixa, busca) => { caixa.replaceChildren(h('p', { className: 'mute' }, 'Buscando...')); try { caixa.replaceChildren(...await busca()); } catch (e) { caixa.replaceChildren(h('p', { className: 'erro' }, e.message)); } };
+  const abre = u => () => window.open(u, '_blank', 'noopener');
+  poe(minhas, async () => { const r = await api(`/observations?user_id=${EU}&${GALHA}&per_page=30&order_by=observed_on`); return r.results.length ? [h('p', { className: 'mute' }, `${r.total_results} no iNat`), h('div', { className: 'grade' }, r.results.filter(x => x.photos[0]).map(x => { const t = `${x.taxon?.name || 'sem nome'}, ${dia(x.observed_on)}`; return h('button', { title: t, 'aria-label': t, on: { click: abre(`${SITE}/observations/${x.id}`) } }, h('img', { src: foto(x.photos[0].url, 'medium'), alt: '', loading: 'lazy' })); }))] : [h('p', { className: 'mute' }, 'Nenhuma ainda.')]; });
+  poe(comuns, async () => (await api(`/observations/species_counts?${GALHA}&place_id=${BRASIL}&per_page=15&locale=pt-BR`)).results.map(x => linhaTaxon(x.taxon, String(x.count), abre(`${SITE}/observations?${GALHA}&place_id=${BRASIL}&taxon_id=${x.taxon.id}`))));
+}
+
 // ---------- fotos para postar fora do iNat ----------
 // O servidor de fotos do iNat não deixa outra página ler o arquivo. O wsrv.nl, um serviço público de imagens, entrega a mesma foto com essa permissão.
 const PONTE = 'https://wsrv.nl/?output=jpg&q=92&url=';
@@ -773,10 +904,11 @@ async function arquivo(o, p, k) {
   return new File([b], `${(o.taxon?.name || 'sem nome').replace(/[^\w-]+/g, '_')}_${o.id}_${k + 1}.jpg`, { type: 'image/jpeg' });
 }
 function fotosPraPostar(o) {
-  const l = (itens[o.id]?.[5] || []).map(p => lugares[p]).filter(Boolean), onde = [20, 10].map(n => l.find(x => x[1] === n)?.[0]).filter(Boolean).join(', '); // só cidade e estado
+  const l = (itens[o.id]?.[5] || []).map(p => lugares[p]).filter(Boolean), onde = [20, 10].map(n => l.find(x => x[1] === n)?.[0]).filter(Boolean).join(', ') || l[0]?.[0] || ''; // só cidade e estado, nunca o ponto nem o nome do lugar
+  const planta = o.taxon?.iconic_taxon_name === 'Plantae', origemNome = o.taxon?.native || o.taxon?.endemic ? ' (nativa)' : o.taxon?.introduced ? ' (não nativa)' : ''; // só quando o iNat informa
   const escolhidas = new Set(o.photos.keys()), prontas = new Map(), falhas = new Set();
-  const texto = h('textarea', { 'aria-label': 'Texto do post', value: [`Alguém reconhece ${o.taxon?.iconic_taxon_name === 'Plantae' ? 'esta planta' : 'esta espécie'}?`,
-    onde || o.observed_on ? `Fotografei ${[onde && 'em ' + onde, o.observed_on && 'no dia ' + dia(o.observed_on)].filter(Boolean).join(', ')}.` : '', o.taxon ? `Meu palpite: ${o.taxon.name}.` : ''].filter(Boolean).join('\n') });
+  const texto = h('textarea', { 'aria-label': 'Texto do post', value: [`Alguém reconhece ${planta ? 'esta planta' : 'esta espécie'}?`,
+    onde && `Local: ${onde}`, o.observed_on && `Data: ${dia(o.observed_on)}`, `Origem: ${o.captive ? (planta ? 'cultivada' : cativa(o).toLowerCase()) : 'silvestre'}`, o.taxon && `Meu palpite: ${o.taxon.name}${origemNome}`].filter(Boolean).join('\n') });
   const estado = h('p', { className: 'mute', role: 'status' });
   const arquivos = () => [...escolhidas].sort((a, b) => a - b).map(k => prontas.get(k));
   const copia = async () => { try { await navigator.clipboard.writeText(texto.value.trim()); return true; } catch { return false; } };
@@ -931,7 +1063,7 @@ async function solta() {
     const c = classifica(o);
     c[4] = s.item?.[4] || 0; c[5] = s.item?.[5] || []; itens[s.obs] = c;
     if (s.valida || (s.valida === undefined && c[0] === 's')) vista(s.obs);
-    saida = saida.filter(x => x !== s); guardaFila();
+    saida = saida.filter(x => x !== s); guardaFila(); montaFila(atual?.id); pintaPasso();
   } catch (e) { s.erro = e instanceof TypeError ? 'Sem conexão com o iNat.' : e.message; }
   delete s.enviando; enviando = false; cache.delete(s.obs); guardaSaida(); pintaSaida(); solta();
 }
@@ -951,12 +1083,17 @@ function pintaSaida() {
 $('#nivel').append(...Object.entries(NOMES).map(([k, [t]]) => h('option', { value: k }, t)));
 $('#fila').append(...Object.entries(STATUS).map(([k, t]) => h('option', { value: k }, t)));
 if (!STATUS[guarda.ler('fila')]) guarda.tirar('fila');
+if (guarda.ler('fila') === 't' && guarda.ler('val', 'n') === 'n') guarda.por('fila', 'n'); // antes, as duas listas juntas eram a das que faltam
 for (const id of FILTROS) {
   const v = guarda.ler(id, ''), alvoSel = $('#' + id);
   // Família e lugar são preenchidos depois: cria já a opção guardada.
   if (v && (id === 'familia' || id === 'local')) alvoSel.append(h('option', { value: v }, ''));
   if (v || guarda.ler(id) === '') alvoSel.value = v;
-  $('#' + id).addEventListener('change', e => { guarda.por(id, e.target.value); e.target.blur(); pos = 0; montaFila(); mostra(); });
+  $('#' + id).addEventListener('change', e => {
+    // "Todas" mostra todas mesmo; ao sair dela, volta a esconder as validadas.
+    const val = $('#val'), antes = guarda.ler('fila');
+    if (id === 'fila' && e.target.value === 't') { val.value = ''; guarda.por('val', ''); } else if (id === 'fila' && antes === 't' && !val.value) { val.value = 'n'; guarda.por('val', 'n'); }
+    guarda.por(id, e.target.value); e.target.blur(); pos = 0; montaFila(); mostra(); });
 }
 $('#ant').addEventListener('click', () => vai(-1)); $('#prox').addEventListener('click', () => vai(1));
 $('#abre').addEventListener('click', e => e.currentTarget.setAttribute('aria-expanded', $('#filtros').classList.toggle('aberto')));
@@ -976,6 +1113,7 @@ function atalhos() {
   $('#dlg').scrollTop = 0;
 }
 $('#ajuda').addEventListener('click', atalhos);
+$('#galhas').addEventListener('click', () => estudaGalhas());
 $('#validar').addEventListener('click', () => { if (atual) valida(atual); });
 $('#dobra').addEventListener('click', () => { guarda.por('oculta', !guarda.ler('oculta', false)); pintaDobra(); });
 document.addEventListener('keydown', e => {
