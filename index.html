@@ -34,6 +34,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr);padding-bottom:140px}
 .trilho button{flex:0 0 100%;scroll-snap-align:center;border:0;border-radius:0;padding:0;background:none;height:42vh}
 .trilho img{width:100%;height:100%;object-fit:contain;display:block;filter:brightness(var(--luz,1))}
 .conta{position:absolute;right:10px;bottom:10px;background:#000a;color:#fff;border-radius:99px;padding:2px 10px;font-size:14px}
+.grau{display:inline-block;border-radius:8px;padding:3px 10px;font-weight:650;font-size:15px;background:#e5e7e6;color:#26332c}.grau.research{background:#b7dd6b;color:#13230f}.grau.needs_id{background:#ffe27a;color:#3a2c00}
+.fotos>.grau{position:absolute;left:10px;top:10px;z-index:1}
+.origem{display:flex;margin:8px 0;max-width:420px}.origem button{flex:1 1 50%;border-radius:0}.origem button:first-child{border-radius:10px 0 0 10px}.origem button:last-child{border-radius:0 10px 10px 0;border-left:0}.origem [aria-pressed=true]{background:var(--go);color:var(--goink);border-color:var(--go);font-weight:650}
 .seta{position:absolute;top:50%;margin-top:-22px;width:44px;padding:0;background:#0009;color:#fff;border:0;border-radius:99px;font-size:22px}
 .painel{padding:14px 16px;max-width:680px}
 h1{font-size:25px;line-height:1.15;margin:0 0 2px;font-weight:650;overflow-wrap:anywhere}
@@ -378,12 +381,13 @@ function pinta(o) {
   const nComs = o.comments.filter(c => !c.hidden).length, nIds = conversa.length - nComs, novos = conversa.filter(e => e.classList.contains('novo'));
   const ia = h('div', {}), meus = h('div', { className: 'meus' });
   $('#tela').replaceChildren(...[
-    h('div', { className: 'fotos' }, n ? trilho : h('div', { className: 'vazio', style: 'color:#fff' }, 'Esta observação não tem foto.'), n > 1 && [conta,
+    h('div', { className: 'fotos' }, selo(o), n ? trilho : h('div', { className: 'vazio', style: 'color:#fff' }, 'Esta observação não tem foto.'), n > 1 && [conta,
       h('button', { className: 'seta', style: 'left:8px', 'aria-label': 'Foto anterior', on: { click: () => anda(-1) } }, '‹'), h('button', { className: 'seta', style: 'right:8px', 'aria-label': 'Próxima foto', on: { click: () => anda(1) } }, '›')]),
     h('div', { className: 'painel' },
       h('h1', {}, o.taxon ? nome(o.taxon) : 'Sem nome'),
       h('p', { className: 'mute' }, [o.taxon?.preferred_common_name, rank(o.taxon?.rank), fams[0]].filter(Boolean).join(' · ')),
-      h('p', { className: 'mute' }, `${o.place_guess || 'Sem local'} · ${dia(o.observed_on)}${o.captive ? ' · cultivada' : ''}${o.faves.some(f => (f.user_id ?? f.user?.id) === EU) ? ' · favorita' : ''}${validada(o) ? ' · validada' : ''}`),
+      h('p', { className: 'mute' }, `${o.place_guess || 'Sem local'} · ${dia(o.observed_on)}${o.faves.some(f => (f.user_id ?? f.user?.id) === EU) ? ' · favorita' : ''}${validada(o) ? ' · validada' : ''}`),
+      blocoGrau(o),
       h('p', {}, h('a', { href: `${SITE}/observations/${o.id}`, target: '_blank', rel: 'noopener' }, 'Abrir no iNat')),
       textoAnotacoes(o) && h('p', { className: 'mute' }, textoAnotacoes(o)),
       o.description && h('p', {}, limpa(o.description)),
@@ -521,12 +525,38 @@ async function marca(o, texto, faz, desfazer) {
   } catch (e) { aviso(e.status === 422 ? 'O iNat recusou: não se aplica a esta observação.' : e.message); }
   marcando = false;
 }
-function cultivada(o) {
-  const minha = m => m.metric === 'wild' && (m.user_id ?? m.user?.id) === EU && m.agree === false;
-  const tinha = o.quality_metrics.some(minha), antes = o.captive;
-  const por = async () => { await api(`/observations/${o.id}/quality/wild`, { metodo: 'POST', corpo: { agree: 'false' } }); o.quality_metrics.push({ metric: 'wild', user_id: EU, agree: false }); o.captive = true; };
-  const tirar = async () => { await api(`/observations/${o.id}/quality/wild`, { metodo: 'DELETE' }); o.quality_metrics = o.quality_metrics.filter(m => !minha(m)); o.captive = tinha ? false : antes; };
-  marca(o, tinha ? 'Tirei a sua marca de cultivada.' : 'Marcada como cultivada.', tinha ? tirar : por, tinha ? por : tirar);
+const GRAUS = { research: 'Grau de pesquisa', needs_id: 'Precisa de ID', casual: 'Casual' };
+const selo = o => h('span', { className: 'grau ' + o.quality_grade }, [GRAUS[o.quality_grade] || o.quality_grade, rank(o.taxon?.rank)].filter(Boolean).join(' · '));
+const cativa = o => o.taxon?.iconic_taxon_name === 'Plantae' || o.taxon?.iconic_taxon_name === 'Fungi' || !o.taxon ? 'Cultivada' : 'Cativeiro';
+function porQue(o) {
+  if (o.quality_grade === 'research') return 'A comunidade concordou com o nome.';
+  if (o.quality_grade === 'needs_id') return 'Pode chegar a Grau de pesquisa quando a comunidade concordar com a espécie.';
+  const m = [o.captive && `está como ${cativa(o) === 'Cultivada' ? 'cultivada' : 'de cativeiro'}`, !o.observed_on && 'está sem data', !o.location && !o.obscured && 'está sem local', !o.photos.length && !o.sounds?.length && 'está sem foto'].filter(Boolean);
+  return m.length ? `É casual porque ${m.join(' e ')}.` : 'É casual por outro critério de qualidade. Veja no iNat.';
+}
+const blocoGrau = o => h('div', {}, h('p', { className: 'mute' }, porQue(o)), h('div', { className: 'origem', role: 'group', 'aria-label': 'Origem' },
+  [['Silvestre', false], [cativa(o), true]].map(([t, c]) => h('button', { 'aria-pressed': String(!!o.captive === c), on: { click: () => { if (!!o.captive !== c) origem(o, c); } } }, t))));
+// O voto silvestre/cultivada é o que tira ou devolve a chance de Grau de pesquisa. O grau é relido no iNat depois de cada voto.
+let releitura = 0;
+async function releGrau(o) {
+  const eu = ++releitura;
+  try {
+    await dorme(700);
+    const n = (await api('/observations/' + o.id)).results[0];
+    if (!n || eu !== releitura) return;
+    o.quality_grade = n.quality_grade; o.captive = n.captive; o.quality_metrics = n.quality_metrics;
+    if (itens[o.id]) { itens[o.id][3] = n.quality_grade; guardaFila(); }
+    redesenha(o);
+  } catch { /* o voto já foi; o grau aparece na próxima leitura */ }
+}
+function origem(o, cultivada) {
+  const meu = m => m.metric === 'wild' && (m.user_id ?? m.user?.id) === EU, antes = o.quality_metrics.find(meu), era = !!o.captive;
+  const vota = async (agree, captive) => {
+    await api(`/observations/${o.id}/quality/wild`, agree === null ? { metodo: 'DELETE' } : { metodo: 'POST', corpo: { agree: String(agree) } });
+    o.quality_metrics = o.quality_metrics.filter(m => !meu(m)).concat(agree === null ? [] : [{ metric: 'wild', user_id: EU, agree }]); o.captive = captive;
+    releGrau(o); // sem esperar, para não travar a próxima tecla
+  };
+  marca(o, `Marcada como ${cultivada ? cativa(o) === 'Cultivada' ? 'cultivada' : 'de cativeiro' : 'silvestre'}.`, () => vota(!cultivada, cultivada), () => vota(antes ? antes.agree : null, era));
 }
 function favorita(o) {
   const meu = f => (f.user_id ?? f.user?.id) === EU, tinha = o.faves.some(meu);
@@ -805,7 +835,7 @@ let prefixo = '', relogio, luz = 1;
 const clareia = d => { luz = Math.min(2.5, Math.max(.4, luz + d)); document.documentElement.style.setProperty('--luz', luz); };
 const andaFoto = d => { const t = $('.trilho'); t?.scrollBy({ left: d * t.clientWidth }); };
 function atalhos() {
-  const linhas = [['a', 'Concordar com a última sugestão'], ['i', 'Sugerir nome'], ['c', 'Comentar'], ['r', 'Validar (de novo: tirar a validação)'], ['x', 'Cultivada ou de cativeiro'], ['f', 'Favorita'], ['z', 'Ampliar a foto'],
+  const linhas = [['a', 'Concordar com a última sugestão'], ['i', 'Sugerir nome'], ['c', 'Comentar'], ['r', 'Validar (de novo: tirar a validação)'], ['x', 'Trocar entre silvestre e cultivada'], ['f', 'Favorita'], ['z', 'Ampliar a foto'],
     ['← →', 'Observação anterior e próxima'], ['Alt ou Cmd + ← →', 'Foto anterior e próxima'], ['Alt ou Cmd + ↑ ↓', 'Clarear e escurecer a foto'], ['?', 'Mostrar esta lista']];
   const tabela = l => h('table', { className: 'teclas' }, h('tbody', {}, l.map(([k, t]) => h('tr', {}, h('td', {}, h('kbd', {}, k)), h('td', {}, t)))));
   janela(h('div', { className: 'fim topo' }, h('h2', {}, 'Atalhos do teclado'), h('button', { className: 'go', on: { click: fecha } }, 'Fechar')), tabela(linhas), h('h2', { style: 'margin-top:16px' }, 'Anotações: duas teclas seguidas'),
@@ -831,7 +861,7 @@ document.addEventListener('keydown', e => {
   if (TERMOS[k]) { prefixo = k; relogio = setTimeout(() => { prefixo = ''; }, 1000); return; }
   const a = alvo(o), f = {
     arrowright: () => vai(1), arrowleft: () => vai(-1), a: () => a ? concorda(o, a) : aviso('Não há sugestão diferente da sua para concordar.'),
-    i: () => sugere(o), c: () => comenta(o), r: () => valida(o), x: () => cultivada(o), f: () => favorita(o),
+    i: () => sugere(o), c: () => comenta(o), r: () => valida(o), x: () => origem(o, !o.captive), f: () => favorita(o),
     z: () => { const t = $('.trilho'), n = Math.round((t?.scrollLeft || 0) / (t?.clientWidth || 1)); if (o.photos[n]) amplia(o.photos[n]); },
   }[k];
   if (f) { e.preventDefault(); f(); }
