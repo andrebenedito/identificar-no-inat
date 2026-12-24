@@ -126,7 +126,7 @@ footer{position:static;border:0;padding:0 0 10px}
 // ---------- configuração ----------
 // ID do aplicativo cadastrado em https://www.inaturalist.org/oauth/applications (não é segredo).
 // Vazio = o app só oferece a chave do dia.
-const CLIENT_ID = '', VERSAO = '23/12/2026 23:23';
+const CLIENT_ID = '', VERSAO = '23/12/2026 23:55';
 const EU = 2049494;                       // andrebenedito
 const API = 'https://api.inaturalist.org/v1', API2 = 'https://api.inaturalist.org/v2', SITE = 'https://www.inaturalist.org';
 const ESPERA = 6000;                      // tempo do Desfazer, em ms
@@ -265,7 +265,12 @@ const origemValida = i => i[9] === (i[8] ? 'c' : 's'); // se a origem mudar no i
 // ficam num grupo à parte, para conferir quando quiser, e saem dele ao serem validadas. O número da observação segue a ordem de publicação.
 const ANTES_DOS_SCRIPTS = 420250767;
 const antiga = (i, id) => +id < ANTES_DOS_SCRIPTS && !i[9];
-const naOrigem = (i, f, id) => origemValida(i) ? f === 'wk' : antiga(i, id) ? f === 'wA' || f === (i[8] ? 'wC' : 'wS') : f === 'wt' || f === (i[8] ? 'wc' : 'ws');
+// "Pode validar todas as silvestres" e "as que faltam das cultivadas das antigas" (André, 23/12/2026): as plantas antigas valem como validadas do jeito que estavam nesse dia, sem tag.
+// A lista guarda as que estavam como cultivadas (diferenças entre os números, em base 36). Se a origem mudar no iNat, a planta volta para "Conferir as antigas".
+let soma = 0;
+const CULTIVADAS_ANTIGAS = new Set('hkxdm 2h 1z fs 25 6l 30 3u fy 13 1m 1kfvqv 1n 1ho gpgl wkyp fe47 as2f8 1g5 a7u qlx3 8 3 1iw 22j 1 ia 1 73 kg5x ayus n64pt u s 1ylm rj4 2i 1r 3n w 17 p r 33 5t 28 34 1l 16 20 j r 1y y v 11 2r 5b 37 b f 975p 6fly 2m 3o 3vfx 10 1k 1i 1e 13 76 1a y 2d 3tem 72 3c 1l 24 2t 1e 1i 4n 1g 1k 12 6g 1b 11 dd6h 12 11 p s 19 o 10 16 1b b 11 efw4 3s 1v t9uq 118mf 3ianr zor 3arn2 bmc 2dro3 8x9r 200lp ko6f4 3i 3e6ih 31 ka 1vi 1s 3m kt4s 1d 1y z 11 s e o 11 q 19 b 8 1c b d n 15 9 7f7u 2k n 14 a b g 13 2i 11 h 1g mnu 15 1t u 19 16 1b 3k 1t 71 x 2g 6q 87 3hh 2b 3k hfw 3j 3a 9q 2m 38 12 1d 1h 27 1e c4 3s 2m w 1lx9 1s 16 25 4c v 1r 19 2n 15 2c 10 g 5dy er 13 28 6d 4k 4u 2y 6g 2r 62 6o 8f 2hl 1z8 1gk2 n 1x 2d 1l 11 22rc 885i 262r 5l 5ucu j 1q y 8 coz9 f96 48 w4 d2g ug 41wu fu 807 st1 2r5v ev a5 40pw 38 4db9 8q 8vki 2gtqj 39gpj 2s4zq 119 7gj 4j24 j79x 3q 124 3a 83qv 3f5ar zj 4ldd 2p duzz 7i5t 3mxt8 3pr4 18oh bj 5q jt 2wb 6jy7 gi 1cm 8q 1mub xa6v ay 3c 6vf4 sy 6 4 g 22c 1 9 1 4 1 e za m 64bp 24a7 1 3 1 4 1 aw 4 5 2 tl 4 9 6 1 j 3 6 1kib 2 19n 2 3 mns9 h9 c2 5gw fjf 69 25 ee 4x 6m 1wx9 3u90 18v 1 5 1 1 4 3wk 3 1 4 1 1 c 1 1 a 2 b 1 1 d 6 3 4 2 o 1 2 a 1 1 4 1 1 6 1 3 3 3 2 2 2 3 1 4 6 1 1 5 1 1 2 1 2 1 2 1 6 1 2 4 1 4 2 1 4 1 1 3 2 3 1 uyk 17 d 1p 1n 2q 2j 2n bo 1x 1w 1z 3v 2s 48 kq 1j 4s u 12 4s 5a bw 5f 6bx d17 10ry 4w 79 o4 1r 12y 1ke l 4ub 1w 28 fn 1d7 5nwz 5 1 i 1 a d 2 2 6 9 1 7 c 3 3 7 2 2 4 3 7 a 4 3 1 b 7 1 2 2 3 5 1 7 e 8 1 1 4 4 4 3 7 2 7 4iki 3 2 6 3 4 4 2 2 4 3 4 1 3 7 4 1 2 2 1 4 4 2 1 1 6 1 7 2 3 2 4 1 1 5 1 1 4 2 3 3 3 3 1 2 1 3 3 2 2 1 3 5 4 1 2qmo 2 7 3 c 8 1j u a 10 4 16k 3 1 4 3 1 4 4 2 2 5bhz gt16 2jr 2hj l9 nd 4 n2 fh gp mh 1ro 4 1 h8 1gp ak yq 3 5r ag me ja 2md 8v 5dm3 idif 5asp 7ey 4vwz 19 2f c7hz 9b 2yt 5rcx szym 2weg aue 194 2 mb tc 1 1fc 6 1vr 27a 1s4 4 3 2 3 2 2 174 1 6u6 2hif 4 2 2 3 16s 172k 2ux 4f1 3 1qh 1 2 6 4 1 58o 1w i 1zp dan s 167e3 kg5n 6 2 3 6q1w 1 1 2 1 1 2 1 3 43f 5 2 2 3 a 1 b 2 b1ba 4 3 7487 6 2 2 7 3sbs 93zm 4 1 1 1 9 2dn 1s9 27b 3 8 1 h3nx vwn2 1 wxcn 4kog 18 88 15 1aih xdpy rx d4jh 9e31 duk9 v9 gr ay2f 1ka 4oc2 9jwo ej bu 9ub8 1no5x 1zq 6ja 28jx2 58aky 1hd60 3 2ds 1 3 us 7 yy hnwi 9 amaw te ylk4 6 drq 24t d6 2v2 1hcfi 3kd 312t bo 3v vq 1 3 2 1ju70 1c1 kq 1 1 3 29h 2 uma 8o2d 5n 1hmvr x8 1j1x4 o0 1 th f2 1o 70 1 pz 1bh0 tb ax 93 1pn8h 4 1 el 4a kt 1 2 2 1rr 1mo h3 lp dk 1p9z 4x6c 2 3je 3 5 6 1 1 ln 2 2 3 2 1 1 2 2 1 1 ma 2 3 1ix 4 e5a 9 6 q0 215x 2 1 2 2 1 1 22i 2 1 1 5 1 3 1 z2 3 1 1 vpul 3 2 1bi 192 qja1o gw 69'.split(' ').map(x => soma += parseInt(x, 36)));
+const emLote = (i, id) => antiga(i, id) && i[1] === 'Plantae' && CULTIVADAS_ANTIGAS.has(+id) === !!i[8];
+const naOrigem = (i, f, id) => origemValida(i) || emLote(i, id) ? f === 'wk' : antiga(i, id) ? f === 'wA' || f === (i[8] ? 'wC' : 'wS') : f === 'wt' || f === (i[8] ? 'wc' : 'ws');
 const NOMES = { '': ['Qualquer nível', () => true], x: ['Ainda sem espécie', n => !n || n > 10], e: ['Espécie', n => n > 0 && n <= 10], g: ['Só gênero', n => n > 10 && n <= 20], f: ['Só família, tribo ou subfamília', n => n > 20 && n <= 33],
   o: ['Só ordem, classe ou filo', n => n > 33 && n < 70], r: ['Só reino (Plantae, Fungi...)', n => n >= 70], n: ['Sem nome', n => !n] };
 const VALIDACAO = { n: 'Ainda não validei', j: 'Já validei', '': 'Validadas ou não' };
@@ -689,14 +694,15 @@ function valida(o) {
   poeNaSaida(o, { valida: !validada(o) });
 }
 // Validação da origem: silvestre ou cultivada, separada da espécie. cativo = null tira a validação.
-const origemConferida = o => origemDada(o) === (o.captive ? 'c' : 's');
+const loteDe = o => emLote(['', o.taxon?.iconic_taxon_name || '', , , , , , , o.captive ? 1 : 0, tagOrigem(o)], o.id);
+const origemConferida = o => origemDada(o) === (o.captive ? 'c' : 's') || loteDe(o);
 const nomeOrigem = (o, cativo) => cativo ? cativa(o) === 'Cultivada' ? 'cultivada' : 'de cativeiro' : 'silvestre';
 function validaOrigem(o, cativo) {
   if (pedeConta()) return;
   const m = o.captive && cultivadaPor(o);
   if (m && cativo !== true) return aviso(`${m.user?.login ? '@' + m.user.login : 'Outra pessoa'} marcou como cultivada no iNat. A marcação vale como revisada.`);
   if (guarda.ler('travaTag')) return aviso('A validação está parada: um envio anterior mexeu nas fotos. Confira no iNat.');
-  if (cativo !== null && cativo === !!o.captive && origemConferida(o)) return aviso('Esta origem já está validada.');
+  if ((cativo === null ? loteDe(o) : cativo === !!o.captive && origemConferida(o))) return aviso('Esta origem já está validada.');
   poeNaSaida(o, { origem: cativo });
 }
 const confirmaOrigem = o => validaOrigem(o, origemConferida(o) ? null : !!o.captive);
