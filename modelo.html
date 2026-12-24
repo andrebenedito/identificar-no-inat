@@ -256,11 +256,16 @@ async function api(caminho, { metodo = 'GET', corpo, base = API } = {}) {
 // ---------- fila ----------
 // itens: id -> [status, grupo, data da última novidade, grau, id da família, ids dos lugares, 1 se validada, nível do nome no iNat (rank_level; 0 = sem nome), 1 se cultivada, origem validada ('s', 'c' ou ''), dia e hora da foto no lugar]. Um item pode ter mais de um status (ex.: 'dm').
 const STATUS = { t: 'Todas as minhas observações', n: 'Falta validar a espécie', p: 'Tudo o que espera por mim', d: 'Sugestão diferente da minha', m: 'Comentário sem resposta', g: 'Discordam da minha espécie, sem dar outra', v: 'Já respondi, nomes ainda diferentes', s: 'Só a minha ID',
-  wt: 'Falta validar a origem: todas', ws: 'Falta validar a origem: silvestres', wc: 'Falta validar a origem: cultivadas', wk: 'Origem já validada' };
+  wt: 'Falta validar a origem: todas', ws: 'Falta validar a origem: silvestres', wc: 'Falta validar a origem: cultivadas', wk: 'Origem já validada',
+  wA: 'Conferir as antigas: todas', wS: 'Conferir as antigas: silvestres', wC: 'Conferir as antigas: cultivadas' };
 // As listas de origem são uma conferência à parte: não olham nem mudam a validação da espécie.
 const deOrigem = f => f[0] === 'w', modoOrigem = () => deOrigem($('#fila').value);
 const origemValida = i => i[9] === (i[8] ? 'c' : 's'); // se a origem mudar no iNat, a tag deixa de bater e a planta volta para a lista
-const naOrigem = (i, f) => origemValida(i) ? f === 'wk' : f === 'wt' || f === (i[8] ? 'wc' : 'ws');
+// Antigas: publicadas antes da primeira importação por script (14/12/2026). A origem foi escolhida por André na hora de publicar e conta como confirmada;
+// ficam num grupo à parte, para conferir quando quiser, e saem dele ao serem validadas. O número da observação segue a ordem de publicação.
+const ANTES_DOS_SCRIPTS = 420250767;
+const antiga = (i, id) => +id < ANTES_DOS_SCRIPTS && !i[9];
+const naOrigem = (i, f, id) => origemValida(i) ? f === 'wk' : antiga(i, id) ? f === 'wA' || f === (i[8] ? 'wC' : 'wS') : f === 'wt' || f === (i[8] ? 'wc' : 'ws');
 const NOMES = { '': ['Qualquer nível', () => true], x: ['Ainda sem espécie', n => !n || n > 10], e: ['Espécie', n => n > 0 && n <= 10], g: ['Só gênero', n => n > 10 && n <= 20], f: ['Só família, tribo ou subfamília', n => n > 20 && n <= 33],
   o: ['Só ordem, classe ou filo', n => n > 33 && n < 70], r: ['Só reino (Plantae, Fungi...)', n => n >= 70], n: ['Sem nome', n => !n] };
 const VALIDACAO = { n: 'Ainda não validei', j: 'Já validei', '': 'Validadas ou não' };
@@ -332,7 +337,7 @@ function montaFila(manter) {
   // Validada com novidade que ainda não vi volta para a lista das não validadas.
   const falta = (i, id) => i[6] ? temNovidade(id, i) : !respondida(id, i), valOk = (i, id) => !v.val || (v.val === 'n') === falta(i, id);
   const passa = {
-    fila: (i, id) => deOrigem(v.fila) ? naOrigem(i, v.fila) : v.fila === 't' || (v.fila === 'n' && falta(i, id)) || (temStatus(i, v.fila) && !dispensada(id, i)),
+    fila: (i, id) => deOrigem(v.fila) ? naOrigem(i, v.fila, id) : v.fila === 't' || (v.fila === 'n' && falta(i, id)) || (temStatus(i, v.fila) && !dispensada(id, i)),
     val: (i, id) => v.fila === 'n' || deOrigem(v.fila) || valOk(i, id),
     grupo: i => !v.grupo || grupoDe(i[1]) === v.grupo, grau: i => !v.grau || i[3] === v.grau,
     nivel: i => NOMES[v.nivel][1](i[7]),
@@ -342,7 +347,7 @@ function montaFila(manter) {
   // Cada lista mostra quantas observações sobram com os outros filtros ligados.
   const sem = k => base.filter(([id, i]) => FILTROS.every(x => x === k || passa[x](i, id)));
   const conta = n => ` (${n.toLocaleString('pt-BR')})`, outros = base.filter(([id, i]) => FILTROS.every(x => x === 'fila' || x === 'val' || passa[x](i, id))), porStatus = outros.filter(([id, i]) => valOk(i, id)), porVal = sem('val');
-  for (const op of $('#fila').options) op.textContent = STATUS[op.value] + conta(deOrigem(op.value) ? outros.filter(([, i]) => naOrigem(i, op.value)).length : op.value === 't' ? outros.length : op.value === 'n' ? outros.filter(([id, i]) => falta(i, id)).length : porStatus.filter(([id, i]) => temStatus(i, op.value) && !dispensada(id, i)).length);
+  for (const op of $('#fila').options) op.textContent = STATUS[op.value] + conta(deOrigem(op.value) ? outros.filter(([id, i]) => naOrigem(i, op.value, id)).length : op.value === 't' ? outros.length : op.value === 'n' ? outros.filter(([id, i]) => falta(i, id)).length : porStatus.filter(([id, i]) => temStatus(i, op.value) && !dispensada(id, i)).length);
   $('#val').hidden = v.fila === 'n' || deOrigem(v.fila); // a fila já diz isso
   for (const op of $('#val').options) op.textContent = VALIDACAO[op.value] + conta(porVal.filter(([id, i]) => !op.value || (op.value === 'n') === falta(i, id)).length);
   const porNivel = sem('nivel');
