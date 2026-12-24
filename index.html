@@ -80,7 +80,7 @@ dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;bac
 #lupa button{position:fixed;top:10px;right:10px;z-index:2;background:#fff;color:#000}
 .teclas{border-collapse:collapse;width:100%}.teclas td{padding:4px 0;vertical-align:top}.teclas td:first-child{width:9.5em}kbd{font:inherit;font-weight:650;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
 .vazio{padding:48px 20px;text-align:center;max-width:520px;margin:auto}
-.erro{color:var(--err)}
+.erro{color:var(--err)}.perigo{color:var(--err);border-color:var(--err)}.perigo.cheio{background:var(--err);color:var(--bg);font-weight:650}
 @media(min-width:900px){header button{flex:0 0 auto}header #fila{flex:2 1 260px}header #val{flex:1 1 190px}#filtros,#filtros.aberto{display:flex}#abre{display:none}#filtros select{flex:1 1 150px}main{grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr)}.fotos{position:sticky;top:var(--nav,78px);height:calc(100vh - var(--nav,78px) - 108px)}.trilho,.trilho button,.fotos>.vazio{height:100%}footer{justify-content:flex-end}footer button,footer .largo{flex:0 1 auto;order:0}#aviso{bottom:76px}main{padding-bottom:72px}}
 #menu,.legenda,.volta{display:none}nav #envio{display:none}nav #ant span{font:inherit;color:inherit}nav #volta{background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:16px}
 /* Celular: a foto ocupa quase a tela toda. As listas e os filtros ficam no Menu, que abre de baixo. */
@@ -126,7 +126,7 @@ footer{position:static;border:0;padding:0 0 10px}
 // ---------- configuração ----------
 // ID do aplicativo cadastrado em https://www.inaturalist.org/oauth/applications (não é segredo).
 // Vazio = o app só oferece a chave do dia.
-const CLIENT_ID = '', VERSAO = '23/12/2026 23:55';
+const CLIENT_ID = '', VERSAO = '24/12/2026 05:46';
 const EU = 2049494;                       // andrebenedito
 const API = 'https://api.inaturalist.org/v1', API2 = 'https://api.inaturalist.org/v2', SITE = 'https://www.inaturalist.org';
 const ESPERA = 6000;                      // tempo do Desfazer, em ms
@@ -213,6 +213,40 @@ const sinal = texto => { const e = $('#abrindo'); if (e) e.textContent = texto; 
 addEventListener('error', e => { if (e.target instanceof HTMLImageElement) anota1('foto não carregou', { pedido: e.target.src.split('?')[0].slice(0, 160) }); else if (e.message) anota1('erro do app: ' + e.message, { pedido: 'linha ' + e.lineno }); }, true);
 addEventListener('unhandledrejection', e => anota1('erro do app: ' + (e.reason?.message || e.reason)));
 document.addEventListener('securitypolicyviolation', e => anota1('bloqueado pela página: ' + e.violatedDirective, { pedido: e.blockedURI.split('?')[0].slice(0, 160) }));
+// ---------- excluir a publicação ----------
+// As excluídas ficam anotadas neste aparelho, para as fotos receberem "Não publicar" no Lightroom e não subirem de novo.
+let excluidas = guarda.ler('excluidas', []);
+function excluiObs(o) {
+  if (pedeConta()) return;
+  if (o.user?.id !== EU) return aviso('Esta observação não é sua.');
+  if (saida.some(s => s.obs === o.id && s.enviando)) return aviso('Há um envio desta planta terminando. Tente de novo em instantes.');
+  const deOutros = l => l.filter(x => x.user?.id !== EU).length, n = o.photos.length, ids = deOutros(o.identifications), falas = deOutros(o.comments);
+  const conta = (q, um, varios) => q > 0 && `${q} ${q === 1 ? um : varios}`, junto = [n > 0 && (n === 1 ? 'a foto' : `as ${n} fotos`), conta(ids, 'identificação de outra pessoa', 'identificações de outras pessoas'), conta(falas, 'comentário de outra pessoa', 'comentários de outras pessoas')].filter(Boolean);
+  const erro = h('p', { className: 'erro', role: 'status' }), cancela = h('button', { on: { click: fecha } }, 'Cancelar');
+  const apagaTudo = h('button', { className: 'perigo cheio', on: { click: async () => {
+    apagaTudo.disabled = cancela.disabled = true; apagaTudo.textContent = 'Excluindo...'; erro.textContent = '';
+    try { await apaga('/observations/' + o.id); } catch (e) {
+      apagaTudo.disabled = cancela.disabled = false; apagaTudo.textContent = 'Tentar de novo'; erro.textContent = 'Não excluí. ' + e.message; return;
+    }
+    excluidas = [...excluidas.filter(e => e.id !== o.id), { id: o.id, nome: o.taxon?.name || 'Sem nome', foto: o.time_observed_at || o.observed_on || '', lugar: o.place_guess || '', quando: new Date().toISOString() }]; guarda.por('excluidas', excluidas);
+    saida = saida.filter(s => s.obs !== o.id); guardaSaida(); feitos = feitos.filter(f => f.obs !== o.id); guardaFeitos();
+    delete itens[o.id]; guardaFila(); cache.delete(o.id);
+    const aqui = atual?.id === o.id; fecha(); montaFila(aqui ? undefined : atual?.id); if (aqui) mostra(); else pintaPasso(); pintaSaida(); aviso('Publicação excluída do iNat.');
+  } } }, 'Excluir para sempre');
+  janela(h('h2', {}, 'Excluir do iNat?'), n > 0 && h('img', { src: foto(o.photos[0].url, 'small'), alt: '', style: 'max-height:150px;border-radius:8px' }),
+    h('p', {}, o.taxon ? nome(o.taxon) : 'Sem nome', h('br'), [...lugarDe(o), dia(o.observed_on)].join(' · ')),
+    h('p', {}, `Apaga a publicação inteira${junto.length ? ', com ' + junto.join(', ').replace(/, ([^,]*)$/, ' e $1') : ''}. `, h('b', {}, 'Não dá para desfazer.')),
+    h('p', { className: 'mute' }, 'As fotos continuam no seu Lightroom.'), erro, h('div', { className: 'fim' }, cancela, apagaTudo));
+}
+function abreExcluidas() {
+  const texto = ['Excluídas do iNat pelo app:', ...excluidas.map(e => [e.id, e.nome, e.foto, e.lugar].join(' | '))].join('\n');
+  const campo = h('textarea', { readOnly: true, className: 'registro', 'aria-label': 'Publicações excluídas', value: texto }), estado = h('p', { className: 'mute', role: 'status' });
+  janela(h('h2', {}, 'Publicações excluídas'), h('p', {}, 'Copie e cole na conversa com o Claude, para marcar as fotos como "Não publicar" no Lightroom.'), campo,
+    h('div', { className: 'fim pe' }, estado, h('button', { on: { click: fecha } }, 'Fechar'),
+      h('button', { className: 'go', on: { click: async () => { try { await navigator.clipboard.writeText(texto); estado.textContent = 'Copiado.'; } catch { campo.select(); estado.textContent = 'Não consegui copiar. O texto está selecionado: copie você.'; } } } }, 'Copiar')));
+}
+const linhaExcluidas = () => excluidas.length > 0 && h('p', {}, h('button', { on: { click: abreExcluidas } }, `Publicações excluídas (${excluidas.length})`));
+
 function abreRegistro() {
   const linhas = registro.map(e => [new Date(e.hora).toLocaleString('pt-BR'), e.que, e.status && 'código ' + e.status, e.pedido, e.ms !== undefined && (e.ms / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' s', e.tentativa > 1 && 'tentativa ' + e.tentativa].filter(Boolean).join(' | '));
   const texto = [`Identificar no iNat, versão ${VERSAO}`, navigator.userAgent, `Agora: ${new Date().toLocaleString('pt-BR')} | ${navigator.onLine ? 'com' : 'sem'} internet | observação ${fila[pos] || 'nenhuma'}`, `${linhas.length} registros`, '', ...linhas].join('\n');
@@ -430,6 +464,7 @@ async function varre(completa) {
     if (desde) try { await comentadas(); } catch (e) { semAvisos = e instanceof TypeError ? 'sem conexão com o iNat.' : e.message; } // o resto da leitura vale mesmo assim
     await nomeia(novos);
     if (desde) for (const id of vistos) delete itens[id]; else itens = {};
+    for (const e of excluidas) delete novos[e.id]; // a busca do iNat ainda pode trazer por um tempo o que já foi excluído
     Object.assign(itens, novos);
     varredura = inicio; guardaFila(); guarda.por('varredura10', inicio); if (!desde || (conectado() && !semAvisos)) guarda.por('avisosDesde', inicio);
     for (const id of vistos) cache.delete(id);
@@ -533,7 +568,7 @@ function pinta(o) {
       tagOrigem(o) && !origemConferida(o) && h('p', { className: 'perdida' }, `A origem mudou no iNat: você validou como ${tagOrigem(o) === 'c' ? 'cultivada' : 'silvestre'} e agora está como ${nomeOrigem(o, o.captive)}.`),
       h('p', { className: 'mute' }, porQue(o)),
       h('p', {}, h('a', { href: `${SITE}/observations/${o.id}`, target: '_blank', rel: 'noopener' }, 'Abrir no iNat')),
-      h('div', { className: 'ia' }, h('button', { on: { click: () => pedeEspecialista(o) } }, 'Pedir ajuda a especialista'), n > 0 && o.taxon?.iconic_taxon_name === 'Plantae' && h('button', { on: { click: () => galha(o) } }, 'Tem galha'), n > 0 && h('button', { on: { click: () => fotosPraPostar(o) } }, 'Fotos para o Facebook')),
+      h('div', { className: 'ia' }, h('button', { on: { click: () => pedeEspecialista(o) } }, 'Pedir ajuda a especialista'), n > 0 && o.taxon?.iconic_taxon_name === 'Plantae' && h('button', { on: { click: () => galha(o) } }, 'Tem galha'), n > 0 && h('button', { on: { click: () => fotosPraPostar(o) } }, 'Fotos para o Facebook'), h('button', { className: 'perigo', on: { click: () => excluiObs(o) } }, 'Excluir do iNat')),
       textoAnotacoes(o) && h('p', { className: 'mute' }, textoAnotacoes(o)),
       o.description && h('p', {}, limpa(o.description)),
       h('h2', {}, 'Conversa'),
@@ -1192,7 +1227,7 @@ const linhaIA = () => h('div', { className: 'ia' }, h('button', { on: { click: (
 function abreConta() {
   if (conectado()) {
     const i = jwtInfo(guarda.ler('jwt', '') || '');
-    return janela(h('h2', {}, 'Conta do iNat'), h('p', {}, guarda.ler('oauth') ? 'Conectado. A chave do dia é renovada sozinha.' : `Conectado com a chave do dia, até ${i ? new Date(i.exp * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'ela vencer'}.`), linhaIA(),
+    return janela(h('h2', {}, 'Conta do iNat'), h('p', {}, guarda.ler('oauth') ? 'Conectado. A chave do dia é renovada sozinha.' : `Conectado com a chave do dia, até ${i ? new Date(i.exp * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'ela vencer'}.`), linhaIA(), linhaExcluidas(),
       h('div', { className: 'fim' }, h('button', { on: { click: () => { guarda.tirar('jwt'); guarda.tirar('oauth'); visao.clear(); fecha(); pintaConta(); if (atual) pinta(atual); } } }, 'Desconectar'), h('button', { className: 'go', on: { click: fecha } }, 'Fechar')));
   }
   const campo = h('input', { type: 'password', autocomplete: 'off', placeholder: 'Cole a chave aqui', 'aria-label': 'Chave do dia' }), erro = h('p', { className: 'erro' });
