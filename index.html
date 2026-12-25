@@ -78,9 +78,9 @@ dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;bac
 #lupa img{width:100%;height:100%;object-fit:contain;display:block}
 #lupa img.z{width:250%;height:auto;max-width:none}
 #lupa button{position:fixed;top:10px;right:10px;z-index:2;background:#fff;color:#000}
-.teclas{border-collapse:collapse;width:100%}.teclas td{padding:4px 0;vertical-align:top}.teclas td:first-child{width:9.5em}kbd{font:inherit;font-weight:650;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
+.tecla{border:1px solid;border-radius:5px;padding:0 6px;margin-left:8px;font-size:13px;opacity:.75}@media(max-width:899px){.tecla{display:none}}.teclas{border-collapse:collapse;width:100%}.teclas td{padding:4px 0;vertical-align:top}.teclas td:first-child{width:9.5em}kbd{font:inherit;font-weight:650;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
 .vazio{padding:48px 20px;text-align:center;max-width:520px;margin:auto}
-.erro{color:var(--err)}#cabeca #lote{flex:1 0 100%}.lote{display:grid;grid-template-columns:auto 84px 1fr;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.lote img{width:84px;height:84px;object-fit:cover;border-radius:8px}.lote input{width:22px;height:22px}.lote small,.lote b{display:block}.perigo{color:var(--err);border-color:var(--err)}.perigo.cheio{background:var(--err);color:var(--bg);font-weight:650}
+.erro{color:var(--err)}#cabeca #lote,#cabeca #aceitar{flex:1 0 100%}.lote{display:grid;grid-template-columns:auto 84px 1fr;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.lote img{width:84px;height:84px;object-fit:cover;border-radius:8px}.lote input{width:22px;height:22px}.lote small,.lote b{display:block}.perigo{color:var(--err);border-color:var(--err)}.perigo.cheio{background:var(--err);color:var(--bg);font-weight:650}
 @media(min-width:900px){header button{flex:0 0 auto}header #fila{flex:2 1 260px}header #val{flex:1 1 190px}#filtros,#filtros.aberto{display:flex}#abre{display:none}#filtros select{flex:1 1 150px}main{grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr)}.fotos{position:sticky;top:var(--nav,78px);height:calc(100vh - var(--nav,78px) - 108px)}.trilho,.trilho button,.fotos>.vazio{height:100%}footer{justify-content:flex-end}footer button,footer .largo{flex:0 1 auto;order:0}#aviso{bottom:76px}main{padding-bottom:72px}}
 #caminhos{display:flex;gap:6px;flex:1 0 100%}#caminhos button{flex:1 1 0;min-width:0;min-height:60px;padding:6px 4px;font-size:15px;line-height:1.25}#caminhos b{display:block;font-size:18px}#caminhos button[aria-pressed=true]{background:#fff;color:#14231b;border-color:#fff}
 #menu,.lista,.legenda,.volta{display:none}nav #envio{display:none}nav #ant span{font:inherit;color:inherit}nav #volta{background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:16px}
@@ -104,7 +104,7 @@ footer{position:static;border:0;padding:0 0 10px}
 <div id="caminhos" role="group" aria-label="Validar a espécie"></div>
 <select id="fila" aria-label="Lista"></select>
 <select id="val" aria-label="Validação"><option value="n">Ainda não validei</option><option value="j">Já validei</option><option value="">Validadas ou não</option></select>
-<button id="abre" aria-expanded="false" aria-controls="filtros">Filtros</button><button id="lote" hidden></button><button id="atualizar">Recarregar</button><button id="conta">Conectar</button><button id="galhas">Galhas</button><button id="erros">Erros</button><button id="ajuda">Atalhos</button>
+<button id="abre" aria-expanded="false" aria-controls="filtros">Filtros</button><button id="aceitar" hidden></button><button id="lote" hidden></button><button id="atualizar">Recarregar</button><button id="conta">Conectar</button><button id="galhas">Galhas</button><button id="erros">Erros</button><button id="ajuda">Atalhos</button>
 <div id="filtros">
 <select id="ordem" aria-label="Ordem pela data da foto" hidden><option value="r">Mais recentes primeiro</option><option value="a">Mais antigas primeiro</option></select>
 <select id="grupo" aria-label="Grupo"><option value="Plantae">Plantas</option><option value="Fungi">Fungos</option><option value="A">Animais</option><option value="">Todos os grupos</option></select>
@@ -128,7 +128,7 @@ footer{position:static;border:0;padding:0 0 10px}
 // ---------- configuração ----------
 // ID do aplicativo cadastrado em https://www.inaturalist.org/oauth/applications (não é segredo).
 // Vazio = o app só oferece a chave do dia.
-const CLIENT_ID = '', VERSAO = '25/12/2026 09:00';
+const CLIENT_ID = '', VERSAO = '25/12/2026 09:16';
 const EU = 2049494;                       // andrebenedito
 const API = 'https://api.inaturalist.org/v1', API2 = 'https://api.inaturalist.org/v2', SITE = 'https://www.inaturalist.org';
 const ESPERA = 6000;                      // tempo do Desfazer, em ms
@@ -425,6 +425,7 @@ function montaFila(manter) {
   const sem = k => base.filter(([id, i]) => FILTROS.every(x => x === k || passa[x](i, id)));
   const conta = n => ` (${n.toLocaleString('pt-BR')})`, outros = base.filter(([id, i]) => FILTROS.every(x => x === 'fila' || x === 'val' || passa[x](i, id))), porStatus = outros.filter(([id, i]) => valOk(i, id)), porVal = sem('val');
   for (const op of $('#fila').options) op.textContent = STATUS[op.value] + conta(deOrigem(op.value) ? outros.filter(([id, i]) => naOrigem(i, op.value, id)).length : op.value === 't' ? outros.length : porCaminho(op.value) ? outros.filter(([id, i]) => noCaminho(i, id, op.value)).length : porStatus.filter(([id, i]) => temStatus(i, op.value) && !dispensada(id, i)).length);
+  const nAceite = base.filter(([id, i]) => semAceite(id, i)).length; $('#aceitar').hidden = !nAceite; $('#aceitar').textContent = `Acatar sugestões (${nAceite})`;
   const nLote = base.filter(([, i]) => i[11] && semRevisao(i)).length; $('#lote').hidden = !nLote; $('#lote').textContent = `Confirmar em lote (${nLote})`;
   for (const b of $('#caminhos').children) { b.setAttribute('aria-pressed', String(b.value === v.fila)); b.lastChild.textContent = outros.filter(([id, i]) => noCaminho(i, id, b.value)).length.toLocaleString('pt-BR'); }
   $('#val').hidden = porCaminho(v.fila) || deOrigem(v.fila); // a fila já diz isso
@@ -585,7 +586,7 @@ function pinta(o) {
     return h('div', { className: 'id' + (i.current ? '' : ' velha') + (ehNovo(i) ? ' novo' : '') },
       h('div', {}, h('div', {}, h('button', { className: 'nome', title: 'Ver fotos deste nome', on: { click: () => mostraTaxon(o, i.taxon, false) } }, nome(i.taxon)), h('span', { className: 'mute' }, ' ' + rank(i.taxon.rank) + (i.current ? '' : ', retirada') + (i.current && i.user.id !== EU && meu && i.taxon.id !== meu.taxon.id && contem(i.taxon, meu.taxon) ? (i.disagreement ? ', discorda do seu nome' : ', mais genérico que o seu') : ''))),
         h('div', { className: 'mute' }, `${i.user.id === EU ? 'Você' : '@' + i.user.login}, ${hora(i.created_at)}`, ehNovo(i) && h('span', { className: 'selo' }, 'novo')), e && h('div', { className: 'esp' }, e)),
-      i.current && i.user.id !== EU && !(meu && contem(i.taxon, meu.taxon)) && h('button', { on: { click: () => concorda(o, i) } }, 'Concordar'),
+      i.current && i.user.id !== EU && !(meu && contem(i.taxon, meu.taxon)) && h('button', { on: { click: () => concorda(o, i) } }, 'Acatar'),
       i.body && h('div', { className: 'txt' }, limpa(i.body)));
   };
   const linhaCom = c => h('div', { className: 'id' + (ehNovo(c) ? ' novo' : '') }, h('div', { className: 'mute' }, `${c.user.id === EU ? 'Você' : '@' + c.user.login} comentou, ${hora(c.created_at)}`, ehNovo(c) && h('span', { className: 'selo' }, 'novo')), h('div', { className: 'txt' }, limpa(c.body)));
@@ -594,7 +595,7 @@ function pinta(o) {
   const ia = h('div', {}), meus = h('div', { className: 'meus' });
   $('#tela').className = modoOrigem() ? '' : 'especie';
   $('#tela').replaceChildren(...[
-    h('div', { className: 'fotos' }, selo(o), botaoVolta(), $('#fila').value in CAMINHOS && h('div', { className: 'lista' }, STATUS[$('#fila').value]), h('div', { className: 'legenda' }, o.taxon ? nome(o.taxon) : 'Sem nome', modoOrigem() && alvo(o) && h('small', {}, 'Sugerido: ', nome(alvo(o).taxon)), lugarDe(o).map(l => h('b', {}, l)), h('small', {}, dia(o.observed_on))), n ? trilho : h('div', { className: 'vazio', style: 'color:#fff' }, 'Esta observação não tem foto.'), n > 1 && [conta,
+    h('div', { className: 'fotos' }, selo(o), botaoVolta(), $('#fila').value in CAMINHOS && h('div', { className: 'lista' }, STATUS[$('#fila').value]), h('div', { className: 'legenda' }, o.taxon ? nome(o.taxon) : 'Sem nome', (modoOrigem() || pedeAceite(o)) && alvo(o) && h('small', {}, 'Sugerido: ', nome(alvo(o).taxon)), lugarDe(o).map(l => h('b', {}, l)), h('small', {}, dia(o.observed_on))), n ? trilho : h('div', { className: 'vazio', style: 'color:#fff' }, 'Esta observação não tem foto.'), n > 1 && [conta,
       h('button', { className: 'seta', style: 'left:8px', 'aria-label': 'Foto anterior', on: { click: () => anda(-1) } }, '‹'), h('button', { className: 'seta', style: 'right:8px', 'aria-label': 'Próxima foto', on: { click: () => anda(1) } }, '›')]),
     h('div', { className: 'painel' },
       blocoOrigem(o), !modoOrigem() && h('div', { id: 'acoes' }),
@@ -727,12 +728,13 @@ function pintaBarra() {
     b.replaceChildren(h('button', { on: { click: () => comenta(o) } }, 'Comentar'), h('button', { on: { click: () => sugere(o) } }, 'Outro nome'));
     b.hidden = false; return pintaPasso();
   }
-  const a = alvo(o), ja = valendo(o);
-  v.disabled = false; v.className = ja ? 'sim' : ''; v.textContent = ja ? '✓ Validada' : 'Validar espécie'; v.title = ja ? 'Clique para tirar a validação' : 'Põe a tag "validado" no iNat e passa para a próxima';
+  const a = alvo(o), ja = valendo(o), pede = pedeAceite(o), meu = meuId(o);
+  v.disabled = false; v.className = ja ? 'sim' : ''; v.textContent = ja ? '✓ Validada' : pede ? 'Acatar sugestão' : 'Validar espécie'; if (pede) v.append(h('span', { className: 'tecla' }, 'A')); v.title = ja ? 'Clique para tirar a validação' : pede ? `Envia a sua concordância com ${a.taxon.name} (tecla A)` : 'Põe a tag "validado" no iNat e passa para a próxima';
   b.replaceChildren(...[
     h('button', { on: { click: () => comenta(o) } }, 'Comentar'),
     h('button', { on: { click: () => sugere(o) } }, a ? 'Outro nome' : 'Sugerir nome'),
-    a && h('button', { className: 'go largo', on: { click: () => concorda(o, a) } }, 'Concordar: ', nome(a.taxon))].filter(Boolean));
+    pede ? h('button', { className: 'largo', title: 'Valida sem mudar o nome (tecla R)', on: { click: () => valida(o) } }, ...(meu ? ['Manter o meu nome: ', nome(meu.taxon)] : ['Validar sem acatar']), h('span', { className: 'tecla' }, 'R'))
+      : a && h('button', { className: 'go largo', on: { click: () => concorda(o, a) } }, 'Acatar: ', nome(a.taxon))].filter(Boolean));
   b.hidden = false;
 }
 const vai = d => { const p = pos + d; if (p >= 0 && p < fila.length) { pos = p; mostra(); } };
@@ -745,6 +747,12 @@ const respondida = (id, i) => i[0].includes('r') && !reabertas[id];
 const pronta = (id, i) => i[12] === 1 && !reabertas[id];
 // Em qual das três listas a planta está; vazio = nada a validar.
 const caminho = (id, i) => semRevisao(i) ? '' : temNovidade(id, i) ? 'C' : i[6] || respondida(id, i) || pronta(id, i) ? '' : i[12] === 2 ? 'I' : 'N';
+// Outra pessoa sugeriu um nome que André ainda não respondeu: o botão principal aceita a sugestão (pedido dele, 25/12/2026: validar, para ele, é aceitar o que a pessoa sugeriu).
+const pedeAceite = o => !modoOrigem() && !valendo(o) && !!alvo(o) && !!itens[o.id]?.[0].includes('d') && !(mantidas[o.id] >= itens[o.id][2]);
+let mantive = guarda.ler('mantive', {}); // id -> data da sugestão diante da qual André escolheu manter o nome dele
+const mantem = id => { mantive[id] = itens[id]?.[2] || Date.now(); guarda.por('mantive', mantive); };
+// Validadas em que a sugestão continua sem resposta: ficam na conferência "Acatar sugestões".
+const semAceite = (id, i) => i[6] && i[0].includes('d') && !semRevisao(i) && !(mantive[id] >= i[2]);
 const valendo = o => validada(o) && !temNovidade(o.id, itens[o.id] || ['']);
 function confereValidacoes() {
   for (const [id, i] of Object.entries(itens)) {
@@ -770,6 +778,7 @@ function porQuePerdeu(o) {
 function valida(o) {
   if (pedeConta()) return;
   if (guarda.ler('travaTag')) return aviso('A validação está parada: um envio anterior mexeu nas fotos. Confira no iNat.');
+  if (pedeAceite(o)) mantem(o.id);
   if (validada(o) && !valendo(o)) {
     // A tag ainda está lá: cancela a retirada, se não começou, e a validação volta a valer.
     if (saida.some(s => s.obs === o.id && s.auto && s.enviando)) return aviso('Estou tirando a validação antiga. Toque em Validar de novo em instantes.');
@@ -879,7 +888,9 @@ const textoAnotacoes = o => Object.values(TERMOS).map(t => {
 const janela = (...kids) => { const d = $('#dlg'); d.replaceChildren(...kids.flat().filter(Boolean)); if (!d.open) d.showModal(); };
 const fecha = () => $('#dlg').close();
 const pedeConta = () => { if (conectado()) return false; abreConta(); return true; };
-const concorda = (o, i) => { if (!pedeConta()) poeNaSaida(o, { taxon: i.taxon }); };
+// Nome aceito que não chega à espécie tira a marca de validada: a planta passa para "Identificar".
+const aceite = (o, t) => ({ taxon: t, ...(validada(o) && !semRevisao(itens[o.id] || ['', '', 0, '', 0, []]) && !ehEspecie(t.rank_level) ? { valida: false } : {}) });
+const concorda = (o, i) => { if (!pedeConta()) poeNaSaida(o, aceite(o, i.taxon)); };
 function sugere(o) {
   if (pedeConta()) return;
   const lista = h('div', {}); let t, pedido = 0;
@@ -1300,7 +1311,7 @@ const guardaSaida = () => guarda.por('saida', saida);
 function poeNaSaida(o, acao) {
   const s = { chave: Date.now() + '-' + o.id, obs: o.id, planta: o.taxon?.name || 'Sem nome', quando: Date.now() + ESPERA, item: itens[o.id] || null, ia: !!acao.ia, texto: acao.texto || '', comentario: acao.comentario || '', discordo: acao.discordo, valida: acao.valida, origem: acao.origem, fala: acao.valida ? ultimaFala(o) : 0, taxon: acao.taxon ? { id: acao.taxon.id, name: acao.taxon.name, rank_level: acao.taxon.rank_level, ancestor_ids: acao.taxon.ancestor_ids } : null };
   const meu = meuId(o), voto = o.quality_metrics.find(m => m.metric === 'wild' && (m.user_id ?? m.user?.id) === EU);
-  lembra({ chave: s.chave, obs: o.id, que: s.origem !== undefined ? 'a validação da origem' : s.valida !== undefined ? 'a validação da espécie' : s.taxon ? 'o nome ' + s.taxon.name : 'o comentário', planta: o.taxon?.name || 'Sem nome',
+  lembra({ chave: s.chave, obs: o.id, que: s.origem !== undefined ? 'a validação da origem' : s.taxon ? 'o nome ' + s.taxon.name : s.valida !== undefined ? 'a validação da espécie' : 'o comentário', planta: o.taxon?.name || 'Sem nome',
     origem: s.origem, cativo: !!o.captive, tag: tagOrigem(o), voto: voto ? voto.agree : null, valida: s.valida, mantida: mantidas[o.id] || 0, taxon: s.taxon?.id, meu: meu ? { id: meu.id, taxon: meu.taxon.id } : null });
   saida.push(s); guardaSaida(); montaFila(); mostra(); pintaSaida(); setTimeout(solta, ESPERA + 50);
 }
@@ -1312,7 +1323,7 @@ function desfaz(s) {
 const voltas = new Map(); // marcações imediatas: chave -> como desfazer (só enquanto a página está aberta)
 let feitos = guarda.ler('feitos', []);
 const guardaFeitos = () => guarda.por('feitos', feitos.filter(f => !voltas.has(f.chave)));
-const lembra = f => { feitos = [...feitos, f].slice(-50); guardaFeitos(); };
+const lembra = f => { feitos = [...feitos, f].slice(-200); guardaFeitos(); };
 const esquece = chave => { feitos = feitos.filter(f => f.chave !== chave); guardaFeitos(); };
 const botaoVolta = () => feitos.length > 0 && h('button', { className: 'volta', on: { click: desfazUltimo } }, '↶ Desfazer');
 function desfazUltimo() {
@@ -1469,29 +1480,38 @@ function abreEnvios() {
 }
 
 // ---------- confirmar em lote ----------
-async function abreLote() {
+async function confereEmLote({ titulo, texto, entra, sugestao, separa, depois }) {
   if (pedeConta()) return;
-  const lista = h('div', {}, h('p', { className: 'mute' }, 'Buscando...')), envia = h('button', { className: 'go', disabled: true }, 'Confirmar'), marcados = new Map();
-  janela(h('h2', {}, 'Confirmar em lote'), h('p', {}, 'Estados Unidos, Canadá, animais e fungos em que falta só a sua concordância para o Grau de pesquisa. Desmarque o que não quiser confirmar.'), lista,
-    h('div', { className: 'fim pe' }, h('button', { on: { click: fecha } }, 'Cancelar'), envia));
+  const lista = h('div', {}, h('p', { className: 'mute' }, 'Buscando...')), envia = h('button', { className: 'go', disabled: true }, 'Confirmar'), marcados = new Map(), mostradas = [];
+  janela(h('h2', {}, titulo), h('p', {}, texto), lista, h('div', { className: 'fim pe' }, h('button', { on: { click: fecha } }, 'Cancelar'), envia));
   $('#dlg').scrollTop = 0;
   const conta = () => { envia.disabled = !marcados.size; envia.textContent = `Confirmar ${marcados.size}`; };
   try {
-    const ids = Object.entries(itens).filter(([id, i]) => i[11] && semRevisao(i) && !naSaida(+id)).map(([id]) => id).slice(0, 100);
+    const ids = Object.entries(itens).filter(([id, i]) => entra(id, i) && !naSaida(+id)).map(([id]) => id).slice(0, 100);
     const r = ids.length ? (await api('/observations?' + new URLSearchParams({ id: ids.join(','), per_page: 200, locale: 'pt-BR' }))).results : [];
-    const linhas = r.map(o => {
+    const grupos = [[], []];
+    for (const o of r) {
       for (const k of ['identifications', 'comments', 'photos', 'tags', 'quality_metrics', 'faves', 'annotations']) o[k] ||= [];
-      const t = paraConfirmar(o); if (!t) return null;
-      const quem = idsAtuais(o).filter(i => i.user.id !== EU && contem(t, i.taxon)), meu = meuId(o);
-      marcados.set(o, t);
-      const caixa = h('input', { type: 'checkbox', checked: true, on: { change: () => { if (caixa.checked) marcados.set(o, t); else marcados.delete(o); conta(); } } });
-      return h('label', { className: 'lote' }, caixa, o.photos[0] ? h('img', { src: foto(o.photos[0].url, 'small'), alt: '' }) : h('span', {}), h('span', {}, h('b', {}, nome(t)), h('small', {}, meu ? ['O seu nome hoje: ', nome(meu.taxon)] : 'Você ainda não deu nome'),
-        h('small', {}, quem.map(i => `@${i.user.login} (${(i.user.identifications_count || 0).toLocaleString('pt-BR')} identificações no iNat)`).join(', ')), h('small', {}, lugarDe(o).slice(-1)[0] || '')));
-    }).filter(Boolean);
-    lista.replaceChildren(...(linhas.length ? linhas : [h('p', { className: 'mute' }, 'Nenhuma precisa da sua confirmação agora.')])); conta();
+      const t = sugestao(o); if (!t) continue;
+      const quem = idsAtuais(o).filter(i => i.user.id !== EU && contem(t, i.taxon)), meu = meuId(o), outro = !!separa && !!meu && !contem(meu.taxon, t);
+      mostradas.push(o); if (!outro) marcados.set(o, t);
+      const caixa = h('input', { type: 'checkbox', checked: !outro, on: { change: () => { if (caixa.checked) marcados.set(o, t); else marcados.delete(o); conta(); } } });
+      grupos[outro ? 0 : 1].push(h('label', { className: 'lote' }, caixa, o.photos[0] ? h('img', { src: foto(o.photos[0].url, 'small'), alt: '', loading: 'lazy' }) : h('span', {}), h('span', {}, h('b', {}, nome(t)), h('small', {}, meu ? ['O seu nome hoje: ', nome(meu.taxon)] : 'Você ainda não deu nome'),
+        h('small', {}, quem.map(i => `@${i.user.login} (${(i.user.identifications_count || 0).toLocaleString('pt-BR')} identificações no iNat)`).join(', ')), h('small', {}, lugarDe(o).slice(-1)[0] || ''))));
+    }
+    const [difere, detalha] = grupos;
+    lista.replaceChildren(...(mostradas.length ? [difere.length > 0 && h('h3', {}, `Diferentes do seu nome (${difere.length}): marque as que quer acatar`), ...difere, separa && detalha.length > 0 && h('h3', {}, `Detalham o seu nome (${detalha.length}): já marcadas`), ...detalha].filter(Boolean) : [h('p', { className: 'mute' }, 'Nenhuma precisa da sua confirmação agora.')])); conta();
   } catch (e) { lista.replaceChildren(h('p', { className: 'erro' }, e.message)); }
-  envia.addEventListener('click', () => { const l = [...marcados]; fecha(); for (const [o, taxon] of l) poeNaSaida(o, { taxon }); });
+  envia.addEventListener('click', () => {
+    const l = [...marcados]; fecha();
+    depois?.(mostradas.filter(o => !marcados.has(o)));
+    for (const [o, taxon] of l) poeNaSaida(o, aceite(o, taxon));
+  });
 }
+const abreLote = () => confereEmLote({ titulo: 'Confirmar em lote', texto: 'Estados Unidos, Canadá, animais e fungos em que falta só a sua concordância para o Grau de pesquisa. Desmarque o que não quiser confirmar.',
+  entra: (id, i) => i[11] && semRevisao(i), sugestao: paraConfirmar });
+const abreAceites = () => confereEmLote({ titulo: 'Acatar sugestões', texto: 'Plantas que você validou sem acatar o nome sugerido. As marcadas recebem a sua concordância no iNat quando você tocar em Confirmar. As desmarcadas ficam com o seu nome.',
+  entra: semAceite, sugestao: o => alvo(o)?.taxon, separa: true, depois: l => { for (const o of l) mantem(o.id); montaFila(atual?.id); } });
 
 // Recarrega a página inteira, com a versão mais nova do app, e volta para a mesma planta. As novidades do iNat são buscadas na abertura.
 async function recarrega() {
@@ -1528,12 +1548,12 @@ $('#abre').addEventListener('click', e => e.currentTarget.setAttribute('aria-exp
 const abreMenu = sim => { $('#cabeca').classList.toggle('menu', sim); $('#menu').textContent = sim ? '✕' : '☰'; $('#menu').setAttribute('aria-expanded', String(sim)); $('#menu').setAttribute('aria-label', sim ? 'Fechar o menu' : 'Menu'); };
 $('#menu').addEventListener('click', () => abreMenu(!$('#cabeca').classList.contains('menu')));
 $('#tela').addEventListener('click', e => { if ($('#cabeca').classList.contains('menu')) { e.stopPropagation(); e.preventDefault(); abreMenu(false); } }, true); // tocar fora só fecha o menu
-for (const b of ['lote', 'atualizar', 'conta', 'galhas', 'erros', 'ajuda']) $('#' + b).addEventListener('click', () => abreMenu(false));
+for (const b of ['aceitar', 'lote', 'atualizar', 'conta', 'galhas', 'erros', 'ajuda']) $('#' + b).addEventListener('click', () => abreMenu(false));
 $('#fila').addEventListener('change', () => abreMenu(false));
 $('#prog').addEventListener('click', () => { if (!varrendo) $('#prog').hidden = true; });
 celular.addEventListener('change', () => { montaFila(atual?.id); if (atual) { pinta(atual); pintaBarra(); } });
 $('#limpar').addEventListener('click', () => { for (const k of ['nivel', 'familia', 'local', 'grau']) { $('#' + k).value = ''; guarda.por(k, ''); } pos = 0; montaFila(); mostra(); });
-$('#atualizar').addEventListener('click', recarrega); $('#lote').addEventListener('click', abreLote);
+$('#atualizar').addEventListener('click', recarrega); $('#lote').addEventListener('click', abreLote); $('#aceitar').addEventListener('click', abreAceites);
 // Ao voltar para a página depois de 10 minutos, busca novidades sozinho.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#dlg').open && varredura && Date.now() - Date.parse(varredura) > 12 * 60000) varre(false); });
 $('#conta').addEventListener('click', abreConta);
@@ -1542,7 +1562,7 @@ let prefixo = '', relogio, luz = 1;
 const clareia = d => { luz = Math.min(2.5, Math.max(.4, luz + d)); document.documentElement.style.setProperty('--luz', luz); };
 const andaFoto = d => { const t = $('.trilho'); t?.scrollBy({ left: d * t.clientWidth }); };
 function atalhos() {
-  const linhas = [['a', 'Concordar com a última sugestão'], ['i', 'Sugerir nome'], ['c', 'Comentar'], ['r', 'Validar a espécie (de novo: tirar). Nas listas de origem, valida só a origem'], ['x', 'Trocar entre silvestre e cultivada. Nas listas de origem, troca e valida'], ['f', 'Favorita'], ['z', 'Ampliar a foto'], ['Cmd ou Ctrl + Z', 'Desfazer a última ação'],
+  const linhas = [['a', 'Acatar a última sugestão da comunidade'], ['i', 'Sugerir nome'], ['c', 'Comentar'], ['r', 'Manter o seu nome e validar a espécie (de novo: tirar). Nas listas de origem, valida só a origem'], ['x', 'Trocar entre silvestre e cultivada. Nas listas de origem, troca e valida'], ['f', 'Favorita'], ['z', 'Ampliar a foto'], ['Cmd ou Ctrl + Z', 'Desfazer a última ação'],
     ['← →', 'Observação anterior e próxima'], ['Alt ou Cmd + ← →', 'Foto anterior e próxima'], ['Alt ou Cmd + ↑ ↓', 'Clarear e escurecer a foto'], ['?', 'Mostrar esta lista']];
   const tabela = l => h('table', { className: 'teclas' }, h('tbody', {}, l.map(([k, t]) => h('tr', {}, h('td', {}, h('kbd', {}, k)), h('td', {}, t)))));
   janela(h('div', { className: 'fim topo' }, h('h2', {}, 'Atalhos do teclado'), h('button', { className: 'go', on: { click: fecha } }, 'Fechar')), tabela(linhas), h('h2', { style: 'margin-top:16px' }, 'Anotações: duas teclas seguidas'),
@@ -1552,7 +1572,7 @@ function atalhos() {
 $('#ajuda').addEventListener('click', atalhos);
 $('#erros').addEventListener('click', abreRegistro);
 $('#galhas').addEventListener('click', () => estudaGalhas());
-$('#validar').addEventListener('click', () => { if (atual) (modoOrigem() ? confirmaOrigem : valida)(atual); });
+$('#validar').addEventListener('click', () => { if (atual) modoOrigem() ? confirmaOrigem(atual) : pedeAceite(atual) ? concorda(atual, alvo(atual)) : valida(atual); });
 $('#dobra').addEventListener('click', () => { guarda.por('oculta', !guarda.ler('oculta', false)); pintaDobra(); });
 document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase(), lupa = $('#lupa');
