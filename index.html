@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://static.inaturalist.org https://inaturalist-open-data.s3.amazonaws.com; connect-src https://api.inaturalist.org https://www.inaturalist.org https://api.anthropic.com https://wsrv.nl; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://static.inaturalist.org https://inaturalist-open-data.s3.amazonaws.com; connect-src 'self' https://api.inaturalist.org https://www.inaturalist.org https://api.anthropic.com https://wsrv.nl; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Identificar no iNat</title>
@@ -102,7 +102,7 @@ footer{position:static;border:0;padding:0 0 10px}
 <header id="cabeca">
 <select id="fila" aria-label="Status"></select>
 <select id="val" aria-label="Validação"><option value="n">Ainda não validei</option><option value="j">Já validei</option><option value="">Validadas ou não</option></select>
-<button id="abre" aria-expanded="false" aria-controls="filtros">Filtros</button><button id="atualizar">Atualizar</button><button id="conta">Conectar</button><button id="galhas">Galhas</button><button id="erros">Erros</button><button id="ajuda">Atalhos</button>
+<button id="abre" aria-expanded="false" aria-controls="filtros">Filtros</button><button id="atualizar">Recarregar</button><button id="conta">Conectar</button><button id="galhas">Galhas</button><button id="erros">Erros</button><button id="ajuda">Atalhos</button>
 <div id="filtros">
 <select id="ordem" aria-label="Ordem pela data da foto" hidden><option value="r">Mais recentes primeiro</option><option value="a">Mais antigas primeiro</option></select>
 <select id="grupo" aria-label="Grupo"><option value="Plantae">Plantas</option><option value="Fungi">Fungos</option><option value="A">Animais</option><option value="">Todos os grupos</option></select>
@@ -126,7 +126,7 @@ footer{position:static;border:0;padding:0 0 10px}
 // ---------- configuração ----------
 // ID do aplicativo cadastrado em https://www.inaturalist.org/oauth/applications (não é segredo).
 // Vazio = o app só oferece a chave do dia.
-const CLIENT_ID = '', VERSAO = '25/12/2026 08:22';
+const CLIENT_ID = '', VERSAO = '25/12/2026 08:27';
 const EU = 2049494;                       // andrebenedito
 const API = 'https://api.inaturalist.org/v1', API2 = 'https://api.inaturalist.org/v2', SITE = 'https://www.inaturalist.org';
 const ESPERA = 6000;                      // tempo do Desfazer, em ms
@@ -429,7 +429,7 @@ function pintaDobra() {
 const guardaFila = () => { guarda.por('itens11', itens); };
 async function varre(completa) {
   if (varrendo) return;
-  varrendo = true; $('#atualizar').disabled = true;
+  varrendo = true;
   const inicio = new Date(Date.now() - 120000).toISOString();
   const desde = !completa && varredura, novos = {}, vistos = new Set();
   let lidas = 0;
@@ -471,10 +471,10 @@ async function varre(completa) {
     varredura = inicio; guardaFila(); guarda.por('varredura11', inicio); if (!desde || (conectado() && !semAvisos)) guarda.por('avisosDesde', inicio);
     for (const id of vistos) cache.delete(id);
     confereValidacoes();
-    $('#prog').hidden = !semAvisos; if (semAvisos) $('#prog').textContent = 'Faltam os comentários novos: ' + semAvisos + (conectado() ? ' Toque em Atualizar.' : '');
+    $('#prog').hidden = !semAvisos; if (semAvisos) $('#prog').textContent = 'Faltam os comentários novos: ' + semAvisos + (conectado() ? ' Toque em Recarregar.' : '');
     const atual = fila[pos]; montaFila(atual); if (fila[pos] !== atual || !atual || (vistos.has(atual) && !$('#dlg').open)) mostra(); else pintaBarra();
-  } catch (e) { $('#prog').textContent = 'A leitura parou: ' + e.message + ' Toque em Atualizar para tentar de novo.'; if (!fila.length) mostra(); }
-  varrendo = false; $('#atualizar').disabled = false;
+  } catch (e) { $('#prog').textContent = 'A leitura parou: ' + e.message + ' Toque em Recarregar para tentar de novo.'; if (!fila.length) mostra(); }
+  varrendo = false;
 }
 
 // ---------- observação ----------
@@ -509,7 +509,7 @@ async function mostra() {
   atual = null; barra.hidden = true; pintaPasso();
   if (!id) {
     tela.replaceChildren(h('div', { className: 'vazio' }, h('h1', {}, varrendo ? 'Montando a fila' : 'Nada nesta fila'),
-      h('p', { className: 'mute' }, varrendo ? 'A primeira leitura passa por todas as suas observações e leva menos de um minuto.' : 'Escolha outra lista ou outro grupo, ou toque em Atualizar para buscar novidades.'), botaoVolta()));
+      h('p', { className: 'mute' }, varrendo ? 'A primeira leitura passa por todas as suas observações e leva menos de um minuto.' : 'Escolha outra lista ou outro grupo, ou toque em Recarregar para buscar novidades.'), botaoVolta()));
     return;
   }
   tela.replaceChildren(h('div', { className: 'vazio mute', id: 'abrindo', role: 'status' }, 'Abrindo a observação...'));
@@ -1419,6 +1419,17 @@ function abreEnvios() {
     h('div', { className: 'fim' }, h('button', { className: 'go', on: { click: fecha } }, 'Fechar')));
 }
 
+// Recarrega a página inteira, com a versão mais nova do app, e volta para a mesma planta. As novidades do iNat são buscadas na abertura.
+async function recarrega() {
+  const b = $('#atualizar'); b.disabled = true; $('#prog').hidden = false; $('#prog').textContent = 'Recarregando...';
+  try {
+    if (!(await fetch(location.pathname, { cache: 'reload', signal: AbortSignal.timeout(10000) })).ok) throw 0; // sem isso o navegador poderia mostrar a versão guardada
+    for (let t = 0; enviando && t < 20; t++) await dorme(500); // não corta um envio no meio
+    if (atual) sessionStorage.setItem('idinat.abrir', atual.id);
+    location.reload();
+  } catch { b.disabled = false; $('#prog').hidden = true; aviso('Sem conexão com o app agora. Tente de novo em instantes.'); if (!varrendo) varre(false); }
+}
+
 // ---------- início ----------
 $('#nivel').append(...Object.entries(NOMES).map(([k, [t]]) => h('option', { value: k }, t)));
 $('#fila').append(...[['Identificação', false], ['Só silvestre ou cultivada', true]].map(([label, w]) => h('optgroup', { label }, Object.entries(STATUS).filter(([k]) => deOrigem(k) === w).map(([k, t]) => h('option', { value: k }, t)))));
@@ -1447,7 +1458,7 @@ $('#fila').addEventListener('change', () => abreMenu(false));
 $('#prog').addEventListener('click', () => { if (!varrendo) $('#prog').hidden = true; });
 celular.addEventListener('change', () => { montaFila(atual?.id); if (atual) { pinta(atual); pintaBarra(); } });
 $('#limpar').addEventListener('click', () => { for (const k of ['nivel', 'familia', 'local', 'grau']) { $('#' + k).value = ''; guarda.por(k, ''); } pos = 0; montaFila(); mostra(); });
-$('#atualizar').addEventListener('click', () => varre(false));
+$('#atualizar').addEventListener('click', recarrega);
 // Ao voltar para a página depois de 10 minutos, busca novidades sozinho.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#dlg').open && varredura && Date.now() - Date.parse(varredura) > 12 * 60000) varre(false); });
 $('#conta').addEventListener('click', abreConta);
@@ -1494,7 +1505,7 @@ document.addEventListener('keydown', e => {
 });
 (async () => {
   await voltaDoLogin();
-  pintaConta(); montaFila();
+  pintaConta(); montaFila(+sessionStorage.getItem('idinat.abrir') || undefined); sessionStorage.removeItem('idinat.abrir');
   // Relê tudo uma vez por semana, para tirar da fila o que foi apagado no iNat.
   const velha = !varredura || Date.now() - Date.parse(guarda.ler('completa11', 0) || 0) > 7 * 864e5;
   const v = varre(velha).then(() => { if (velha && !$('#prog').textContent.startsWith('A leitura parou')) guarda.por('completa11', new Date().toISOString()); });
