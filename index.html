@@ -82,13 +82,14 @@ dialog .topo{position:sticky;top:-18px;margin:-18px 0 6px;padding:12px 0 8px;bac
 .vazio{padding:48px 20px;text-align:center;max-width:520px;margin:auto}
 .erro{color:var(--err)}#cabeca #lote{flex:1 0 100%}.lote{display:grid;grid-template-columns:auto 84px 1fr;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.lote img{width:84px;height:84px;object-fit:cover;border-radius:8px}.lote input{width:22px;height:22px}.lote small,.lote b{display:block}.perigo{color:var(--err);border-color:var(--err)}.perigo.cheio{background:var(--err);color:var(--bg);font-weight:650}
 @media(min-width:900px){header button{flex:0 0 auto}header #fila{flex:2 1 260px}header #val{flex:1 1 190px}#filtros,#filtros.aberto{display:flex}#abre{display:none}#filtros select{flex:1 1 150px}main{grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr)}.fotos{position:sticky;top:var(--nav,78px);height:calc(100vh - var(--nav,78px) - 108px)}.trilho,.trilho button,.fotos>.vazio{height:100%}footer{justify-content:flex-end}footer button,footer .largo{flex:0 1 auto;order:0}#aviso{bottom:76px}main{padding-bottom:72px}}
-#menu,.legenda,.volta{display:none}nav #envio{display:none}nav #ant span{font:inherit;color:inherit}nav #volta{background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:16px}
+#caminhos{display:flex;gap:6px;flex:1 0 100%}#caminhos button{flex:1 1 0;min-width:0;min-height:60px;padding:6px 4px;font-size:15px;line-height:1.25}#caminhos b{display:block;font-size:18px}#caminhos button[aria-pressed=true]{background:#fff;color:#14231b;border-color:#fff}
+#menu,.lista,.legenda,.volta{display:none}nav #envio{display:none}nav #ant span{font:inherit;color:inherit}nav #volta{background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:16px}
 /* Celular: a foto ocupa quase a tela toda. As listas e os filtros ficam no Menu, que abre de baixo. */
 @media(max-width:899px){:root{--tela:100vh;--alt:max(calc(var(--tela) - 128px),45vh)}@supports(height:1svh){:root{--tela:100svh}}main.especie{--alt:max(calc(var(--tela) - 180px),45vh)}
 #dobra,header{display:none}header.menu{display:flex;position:fixed;inset:auto 0 calc(62px + env(safe-area-inset-bottom)) 0;z-index:5;max-height:calc(var(--tela) - 80px);overflow:auto;padding:12px;border-radius:16px 16px 0 0;box-shadow:0 -6px 24px #0008}header #abre{display:none}header #val{order:1}header #filtros{display:flex;order:2}header>button{order:3;flex:1 1 28%}
 #passo{position:fixed;inset:auto 0 0 0;top:auto;z-index:6;height:calc(62px + env(safe-area-inset-bottom));box-sizing:border-box;gap:8px;border-bottom:0;border-top:1px solid var(--line);padding:4px 10px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
 #passo>button{flex:0 0 auto;min-height:48px;min-width:52px;font-size:16px;padding:4px 12px}#passo #menu{display:block;background:var(--soft);color:var(--ink);font-size:20px}#passo #ant span{display:none}#passo .meio{flex:1 1 auto;min-width:0}#passo #validar{min-height:36px}#passo.so #validar{display:none}#passo.so #onde{font-size:16px}#passo .linha{display:flex;flex-wrap:wrap;gap:0 8px;justify-content:center;align-items:center}#passo #envio{display:block;min-height:0;padding:0 2px;border:0;background:none;color:var(--go);font-size:13px;line-height:1.3;font-weight:650}#passo #envio.erro{color:var(--err);text-decoration:underline}
-.trilho button,.fotos>.vazio{height:var(--alt)}.fotos>.grau{display:none}.legenda{display:block;position:absolute;left:8px;bottom:8px;z-index:1;max-width:calc(100% - 100px);box-sizing:border-box;background:#000b;color:#fff;border-radius:10px;padding:3px 10px;font-size:15px;line-height:1.3;pointer-events:none}.legenda b{display:block;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.legenda small{display:block;font-size:12.5px;opacity:.85}
+.trilho button,.fotos>.vazio{height:var(--alt)}.fotos>.grau{display:none}.lista{display:block;position:absolute;left:8px;top:8px;z-index:1;background:#000b;color:#fff;border-radius:10px;padding:3px 10px;font-size:15px;pointer-events:none}.legenda{display:block;position:absolute;left:8px;bottom:8px;z-index:1;max-width:calc(100% - 100px);box-sizing:border-box;background:#000b;color:#fff;border-radius:10px;padding:3px 10px;font-size:15px;line-height:1.3;pointer-events:none}.legenda b{display:block;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.legenda small{display:block;font-size:12.5px;opacity:.85}
 .volta{display:block;position:absolute;right:8px;top:8px;z-index:2;background:#000b;color:#fff;border:1px solid #fff6;min-height:42px;padding:4px 14px;font-weight:650}.vazio .volta{position:static;margin:14px auto}#passo #volta{display:none}
 .painel{padding:8px 12px}.origem{max-width:none;margin-bottom:10px}.origem button{min-height:48px;font-size:17px}h1{font-size:22px}main{padding-bottom:90px}
 footer{position:static;border:0;padding:0 0 10px}
@@ -100,7 +101,8 @@ footer{position:static;border:0;padding:0 0 10px}
 <body>
 <button id="dobra" aria-controls="cabeca"></button>
 <header id="cabeca">
-<select id="fila" aria-label="Status"></select>
+<div id="caminhos" role="group" aria-label="Validar a espécie"></div>
+<select id="fila" aria-label="Lista"></select>
 <select id="val" aria-label="Validação"><option value="n">Ainda não validei</option><option value="j">Já validei</option><option value="">Validadas ou não</option></select>
 <button id="abre" aria-expanded="false" aria-controls="filtros">Filtros</button><button id="lote" hidden></button><button id="atualizar">Recarregar</button><button id="conta">Conectar</button><button id="galhas">Galhas</button><button id="erros">Erros</button><button id="ajuda">Atalhos</button>
 <div id="filtros">
@@ -126,7 +128,7 @@ footer{position:static;border:0;padding:0 0 10px}
 // ---------- configuração ----------
 // ID do aplicativo cadastrado em https://www.inaturalist.org/oauth/applications (não é segredo).
 // Vazio = o app só oferece a chave do dia.
-const CLIENT_ID = '', VERSAO = '25/12/2026 08:45';
+const CLIENT_ID = '', VERSAO = '25/12/2026 09:00';
 const EU = 2049494;                       // andrebenedito
 const API = 'https://api.inaturalist.org/v1', API2 = 'https://api.inaturalist.org/v2', SITE = 'https://www.inaturalist.org';
 const ESPERA = 6000;                      // tempo do Desfazer, em ms
@@ -288,10 +290,14 @@ async function api(caminho, { metodo = 'GET', corpo, base = API } = {}) {
 }
 
 // ---------- fila ----------
-// itens: id -> [status, grupo, data da última novidade, grau, id da família, ids dos lugares, 1 se validada, nível do nome no iNat (rank_level; 0 = sem nome), 1 se cultivada, origem validada ('s', 'c' ou ''), dia e hora da foto no lugar]. Um item pode ter mais de um status (ex.: 'dm').
-const STATUS = { t: 'Todas as minhas observações', n: 'Falta validar a espécie', p: 'Tudo o que espera por mim', d: 'Sugestão diferente da minha', m: 'Comentário sem resposta', g: 'Discordam da minha espécie, sem dar outra', v: 'Já respondi, nomes ainda diferentes', s: 'Só a minha ID',
+// itens: id -> [status, grupo, data da última novidade, grau, id da família, ids dos lugares, 1 se validada, nível do nome no iNat (rank_level; 0 = sem nome), 1 se cultivada, origem validada ('s', 'c' ou ''), dia e hora da foto no lugar, táxon para confirmar em lote, situação do nome: 1 pronta, 2 falta a espécie, 3 espécie para conferir]. Um item pode ter mais de um status (ex.: 'dm').
+const STATUS = { C: 'Comunidade', I: 'Identificar', N: 'Conferir nome', n: 'As três listas juntas',
+  d: 'Sugestão diferente da minha', m: 'Comentário sem resposta', g: 'Discordam da minha espécie, sem dar outra', v: 'Já respondi, nomes ainda diferentes', s: 'Só a minha ID', t: 'Todas as minhas observações',
   wt: 'Falta validar a origem: todas', ws: 'Falta validar a origem: silvestres', wc: 'Falta validar a origem: cultivadas', wk: 'Origem já validada',
   wA: 'Conferir as antigas: todas', wS: 'Conferir as antigas: silvestres', wC: 'Conferir as antigas: cultivadas' };
+// Três caminhos para a mesma validação da espécie (André, 25/12/2026): responder à comunidade, dar nome ao que parou em gênero ou acima, conferir o nome que veio da IA ou dos scripts.
+const CAMINHOS = { C: 'Alguém sugeriu outro nome, comentou ou discordou.', I: 'Pararam em gênero, família ou acima.', N: 'A espécie veio da IA ou dos scripts.' };
+const porCaminho = f => f in CAMINHOS || f === 'n';
 // As listas de origem são uma conferência à parte: não olham nem mudam a validação da espécie.
 const deOrigem = f => f[0] === 'w', modoOrigem = () => deOrigem($('#fila').value);
 const origemValida = i => i[9] === (i[8] ? 'c' : 's'); // se a origem mudar no iNat, a tag deixa de bater e a planta volta para a lista
@@ -311,9 +317,9 @@ const VALIDACAO = { n: 'Ainda não validei', j: 'Já validei', '': 'Validadas ou
 // Estados Unidos (1), Canadá (6712), animais e fungos: vale a identificação da comunidade, sem validação de André (regra dele, 24/12/2026).
 // Só entram em "Todas", nas listas de comentário e, quando falta só a concordância dele, em "Confirmar em lote".
 const semRevisao = i => (i[1] && i[1] !== 'Plantae') || i[5].includes(1) || i[5].includes(6712);
-const temStatus = (i, f) => f === 't' || semRevisao(i) ? f === 't' || (/[pm]/.test(f) && i[0].includes('m')) : (f === 'p' ? /[dm]/.test(i[0]) : i[0].includes(f));
-for (const k of ['itens', 'varredura', 'completa', 'itens2', 'varredura2', 'completa2', 'itens3', 'varredura3', 'completa3', 'itens4', 'varredura4', 'completa4', 'itens5', 'varredura5', 'completa5', 'itens6', 'varredura6', 'completa6', 'itens7', 'varredura7', 'completa7', 'itens8', 'varredura8', 'completa8', 'itens9', 'varredura9', 'completa9', 'itens10', 'varredura10', 'completa10', 'itens11', 'varredura11', 'completa11', 'itens12', 'varredura12', 'completa12']) guarda.tirar(k); // formatos anteriores
-let itens = guarda.ler('itens13', {}), varredura = guarda.ler('varredura13', null);
+const temStatus = (i, f) => f === 't' || semRevisao(i) ? f === 't' || (f === 'm' && i[0].includes('m')) : i[0].includes(f);
+for (const k of ['itens', 'varredura', 'completa', 'itens2', 'varredura2', 'completa2', 'itens3', 'varredura3', 'completa3', 'itens4', 'varredura4', 'completa4', 'itens5', 'varredura5', 'completa5', 'itens6', 'varredura6', 'completa6', 'itens7', 'varredura7', 'completa7', 'itens8', 'varredura8', 'completa8', 'itens9', 'varredura9', 'completa9', 'itens10', 'varredura10', 'completa10', 'itens11', 'varredura11', 'completa11', 'itens12', 'varredura12', 'completa12', 'itens13', 'varredura13', 'completa13']) guarda.tirar(k); // formatos anteriores
+let itens = guarda.ler('itens14', {}), varredura = guarda.ler('varredura14', null);
 let mantidas = guarda.ler('mantidas', {}); // id -> data da novidade que André já dispensou
 let fila = [], pos = 0, varrendo = false;
 const CAMPOS = '(id:!t,created_at:!t,quality_grade:!t,captive:!t,observed_on:!t,time_observed_at:!t,place_ids:!t,tags:!t,quality_metrics:(metric:!t,agree:!t,user_id:!t),taxon:(id:!t,rank_level:!t,iconic_taxon_name:!t,ancestor_ids:!t),identifications:(id:!t,current:!t,hidden:!t,body:!t,disagreement:!t,vision:!t,created_at:!t,user:(id:!t),taxon:(id:!t,rank_level:!t,ancestor_ids:!t)),comments:(id:!t,hidden:!t,body:!t,created_at:!t,user:(id:!t)))';
@@ -369,14 +375,19 @@ const semAssunto = texto => {
 };
 // De 14/12/2026 até a tag existir, os scripts também enviaram nomes: nesse intervalo só conta o nome dado em resposta a alguém.
 const INICIO_DOS_SCRIPTS = Date.parse('2026-12-14T00:00:00-03:00');
+// Pronta: Grau de pesquisa em espécie, ou espécie que André deu sem IA antes da primeira importação por script. Conta como validada, sem tag (escolha dele, 25/12/2026).
+const ESPECIE = 11, ehEspecie = n => n > 0 && n <= ESPECIE; // até complexo de espécies
+const situacao = (o, meu) => (o.quality_grade === 'research' && ehEspecie(o.taxon?.rank_level)) || (meu && ehEspecie(meu.taxon.rank_level) && !meu.vision && o.id < ANTES_DOS_SCRIPTS) ? 1 : ehEspecie((meu || o).taxon?.rank_level) ? 3 : 2;
+// Desde a separação das listas, um nome só de gênero ou família não encerra a planta: ela continua em "Identificar".
+const TRES_LISTAS = Date.parse('2026-12-25T11:55:19Z');
 function classifica(o) {
   const ids = (o.identifications || []).filter(i => i.current && !i.hidden && i.taxon), coms = (o.comments || []).filter(c => !c.hidden && (c.user.id === EU || !semAssunto(c.body)));
   const meu = ids.find(i => i.user.id === EU), outros = ids.filter(i => i.user.id !== EU);
-  const visto = vistoEm({ identifications: ids, comments: coms }), onde = [o.quality_grade, [o.taxon?.id, ...(o.taxon?.ancestor_ids || [])].filter(Boolean), o.place_ids || [], validada(o) ? 1 : 0, o.taxon?.rank_level || 0, o.captive ? 1 : 0, origemDada(o), (o.time_observed_at || o.observed_on || '').slice(0, 16), paraConfirmar(o)?.id || 0];
+  const visto = vistoEm({ identifications: ids, comments: coms }), onde = [o.quality_grade, [o.taxon?.id, ...(o.taxon?.ancestor_ids || [])].filter(Boolean), o.place_ids || [], validada(o) ? 1 : 0, o.taxon?.rank_level || 0, o.captive ? 1 : 0, origemDada(o), (o.time_observed_at || o.observed_on || '').slice(0, 16), paraConfirmar(o)?.id || 0, situacao(o, meu)];
   // Nome que André deu no iNat depois de publicar (não o da própria publicação) vale como validação da espécie (pedido dele, 25/12/2026). Novidade posterior de outra pessoa traz a planta de volta.
   // Antes da tag, só o nome que não veio da IA ("não foi sugestão de IA, não deveria aparecer", 25/12/2026).
   const meuDia = meu ? tempo(meu.created_at) : 0, respondeu = outros.some(x => tempo(x.created_at) < meuDia);
-  const nomeou = meu && meuDia - tempo(o.created_at) > 60000 && (meuDia > ANTES_DA_TAG || (!meu.vision && (meuDia < INICIO_DOS_SCRIPTS || respondeu))) ? 'r' : '';
+  const nomeou = meu && meuDia - tempo(o.created_at) > 60000 && (meuDia < TRES_LISTAS || ehEspecie(meu.taxon.rank_level)) && (meuDia > ANTES_DA_TAG || (!meu.vision && (meuDia < INICIO_DOS_SCRIPTS || respondeu))) ? 'r' : '';
   // Respondida: outra pessoa opinou e a última palavra é de André, dada antes de a tag existir. Conta como validada (escolha dele, 23/12/2026).
   const deles = Math.max(0, ...[...outros, ...coms.filter(c => c.user.id !== EU)].map(x => tempo(x.created_at))), resp = meu && deles && visto > deles && visto <= ANTES_DA_TAG ? 'r' : '';
   const ult = ultimaDiferente(outros, meu);
@@ -401,10 +412,10 @@ function montaFila(manter) {
   const v = Object.fromEntries(FILTROS.map(k => [k, $('#' + k).value]));
   const dispensada = (id, i) => mantidas[id] >= i[2];
   // Validada com novidade que ainda não vi volta para a lista das não validadas.
-  const falta = (i, id) => semRevisao(i) ? false : i[6] ? temNovidade(id, i) : !respondida(id, i), valOk = (i, id) => !v.val || (semRevisao(i) && v.val === 'n') || (v.val === 'n') === falta(i, id);
+  const falta = (i, id) => caminho(id, i) !== '', noCaminho = (i, id, f) => f === 'n' ? falta(i, id) : caminho(id, i) === f, valOk = (i, id) => !v.val || (semRevisao(i) && v.val === 'n') || (v.val === 'n') === falta(i, id);
   const passa = {
-    fila: (i, id) => deOrigem(v.fila) ? naOrigem(i, v.fila, id) : v.fila === 't' || (v.fila === 'n' && falta(i, id)) || (temStatus(i, v.fila) && !dispensada(id, i)),
-    val: (i, id) => v.fila === 'n' || deOrigem(v.fila) || valOk(i, id),
+    fila: (i, id) => deOrigem(v.fila) ? naOrigem(i, v.fila, id) : v.fila === 't' || (porCaminho(v.fila) ? noCaminho(i, id, v.fila) : temStatus(i, v.fila) && !dispensada(id, i)),
+    val: (i, id) => porCaminho(v.fila) || deOrigem(v.fila) || valOk(i, id),
     grupo: i => !v.grupo || grupoDe(i[1]) === v.grupo, grau: i => !v.grau || i[3] === v.grau,
     nivel: i => NOMES[v.nivel][1](i[7]),
     familia: i => v.familia === '' || i[4] === +v.familia, local: i => !v.local || i[5].includes(+v.local),
@@ -413,9 +424,10 @@ function montaFila(manter) {
   // Cada lista mostra quantas observações sobram com os outros filtros ligados.
   const sem = k => base.filter(([id, i]) => FILTROS.every(x => x === k || passa[x](i, id)));
   const conta = n => ` (${n.toLocaleString('pt-BR')})`, outros = base.filter(([id, i]) => FILTROS.every(x => x === 'fila' || x === 'val' || passa[x](i, id))), porStatus = outros.filter(([id, i]) => valOk(i, id)), porVal = sem('val');
-  for (const op of $('#fila').options) op.textContent = STATUS[op.value] + conta(deOrigem(op.value) ? outros.filter(([id, i]) => naOrigem(i, op.value, id)).length : op.value === 't' ? outros.length : op.value === 'n' ? outros.filter(([id, i]) => falta(i, id)).length : porStatus.filter(([id, i]) => temStatus(i, op.value) && !dispensada(id, i)).length);
+  for (const op of $('#fila').options) op.textContent = STATUS[op.value] + conta(deOrigem(op.value) ? outros.filter(([id, i]) => naOrigem(i, op.value, id)).length : op.value === 't' ? outros.length : porCaminho(op.value) ? outros.filter(([id, i]) => noCaminho(i, id, op.value)).length : porStatus.filter(([id, i]) => temStatus(i, op.value) && !dispensada(id, i)).length);
   const nLote = base.filter(([, i]) => i[11] && semRevisao(i)).length; $('#lote').hidden = !nLote; $('#lote').textContent = `Confirmar em lote (${nLote})`;
-  $('#val').hidden = v.fila === 'n' || deOrigem(v.fila); // a fila já diz isso
+  for (const b of $('#caminhos').children) { b.setAttribute('aria-pressed', String(b.value === v.fila)); b.lastChild.textContent = outros.filter(([id, i]) => noCaminho(i, id, b.value)).length.toLocaleString('pt-BR'); }
+  $('#val').hidden = porCaminho(v.fila) || deOrigem(v.fila); // a fila já diz isso
   for (const op of $('#val').options) op.textContent = VALIDACAO[op.value] + conta(porVal.filter(([id, i]) => !op.value || (op.value === 'n') === falta(i, id)).length);
   const porNivel = sem('nivel');
   for (const op of $('#nivel').options) op.textContent = NOMES[op.value][0] + conta(porNivel.filter(([, i]) => NOMES[op.value][1](i[7])).length);
@@ -450,9 +462,9 @@ function pintaDobra() {
   const oculta = guarda.ler('oculta', false), escolhido = id => $('#' + id).selectedOptions[0]?.textContent.replace(/ \([\d.]+\)$/, '') || '';
   const extras = ['nivel', 'familia', 'local', 'grau'].filter(k => $('#' + k).value !== '').map(escolhido);
   $('#cabeca').hidden = oculta && !celular.matches; $('#dobra').setAttribute('aria-expanded', String(!oculta));
-  $('#dobra').textContent = oculta ? '▼ ' + [escolhido('fila'), ...($('#fila').value === 'n' || modoOrigem() ? [] : [escolhido('val')]), escolhido('grupo'), ...extras].join(' · ') : '▲ Ocultar esta parte';
+  $('#dobra').textContent = oculta ? '▼ ' + [escolhido('fila'), ...(porCaminho($('#fila').value) || modoOrigem() ? [] : [escolhido('val')]), escolhido('grupo'), ...extras].join(' · ') : '▲ Ocultar esta parte';
 }
-const guardaFila = () => { guarda.por('itens13', itens); };
+const guardaFila = () => { guarda.por('itens14', itens); };
 async function varre(completa) {
   if (varrendo) return;
   varrendo = true;
@@ -494,7 +506,7 @@ async function varre(completa) {
     if (desde) for (const id of vistos) delete itens[id]; else itens = {};
     for (const e of excluidas) delete novos[e.id]; // a busca do iNat ainda pode trazer por um tempo o que já foi excluído
     Object.assign(itens, novos);
-    varredura = inicio; guardaFila(); guarda.por('varredura13', inicio); if (!desde || (conectado() && !semAvisos)) guarda.por('avisosDesde', inicio);
+    varredura = inicio; guardaFila(); guarda.por('varredura14', inicio); if (!desde || (conectado() && !semAvisos)) guarda.por('avisosDesde', inicio);
     for (const id of vistos) cache.delete(id);
     confereValidacoes();
     $('#prog').hidden = !semAvisos; if (semAvisos) $('#prog').textContent = 'Faltam os comentários novos: ' + semAvisos + (conectado() ? ' Toque em Recarregar.' : '');
@@ -582,7 +594,7 @@ function pinta(o) {
   const ia = h('div', {}), meus = h('div', { className: 'meus' });
   $('#tela').className = modoOrigem() ? '' : 'especie';
   $('#tela').replaceChildren(...[
-    h('div', { className: 'fotos' }, selo(o), botaoVolta(), h('div', { className: 'legenda' }, o.taxon ? nome(o.taxon) : 'Sem nome', modoOrigem() && alvo(o) && h('small', {}, 'Sugerido: ', nome(alvo(o).taxon)), lugarDe(o).map(l => h('b', {}, l)), h('small', {}, dia(o.observed_on))), n ? trilho : h('div', { className: 'vazio', style: 'color:#fff' }, 'Esta observação não tem foto.'), n > 1 && [conta,
+    h('div', { className: 'fotos' }, selo(o), botaoVolta(), $('#fila').value in CAMINHOS && h('div', { className: 'lista' }, STATUS[$('#fila').value]), h('div', { className: 'legenda' }, o.taxon ? nome(o.taxon) : 'Sem nome', modoOrigem() && alvo(o) && h('small', {}, 'Sugerido: ', nome(alvo(o).taxon)), lugarDe(o).map(l => h('b', {}, l)), h('small', {}, dia(o.observed_on))), n ? trilho : h('div', { className: 'vazio', style: 'color:#fff' }, 'Esta observação não tem foto.'), n > 1 && [conta,
       h('button', { className: 'seta', style: 'left:8px', 'aria-label': 'Foto anterior', on: { click: () => anda(-1) } }, '‹'), h('button', { className: 'seta', style: 'right:8px', 'aria-label': 'Próxima foto', on: { click: () => anda(1) } }, '›')]),
     h('div', { className: 'painel' },
       blocoOrigem(o), !modoOrigem() && h('div', { id: 'acoes' }),
@@ -591,7 +603,7 @@ function pinta(o) {
       h('p', { className: 'mute' }, `${lugarDe(o).join(' · ')} · ${dia(o.observed_on)}${o.faves.some(f => (f.user_id ?? f.user?.id) === EU) ? ' · favorita' : ''}${valendo(o) ? ' · espécie validada' : ''}${origemConferida(o) ? ' · origem validada' : ''}`),
       modoOrigem() && h('div', { id: 'acoes' }),
       itens[o.id] && semRevisao(itens[o.id]) && h('p', { className: 'mute' }, 'Não precisa validar: aqui vale a identificação da comunidade.'),
-      !validada(o) && respondida(o.id, itens[o.id] || ['']) && h('div', { className: 'respondida' }, h('p', {}, `Conta como validada: a última palavra foi sua, em ${dia(new Date(vistoEm(o)).toISOString())}.`),
+      !validada(o) && porQueFeita(o) && h('div', { className: 'respondida' }, h('p', {}, porQueFeita(o)),
         h('button', { on: { click: () => { reabertas[o.id] = 1; guarda.por('reabertas', reabertas); montaFila(o.id); pinta(o); pintaBarra(); } } }, 'Devolver à lista')),
       porQuePerdeu(o) && h('p', { className: 'perdida' }, porQuePerdeu(o)),
       tagOrigem(o) && !origemConferida(o) && h('p', { className: 'perdida' }, `A origem mudou no iNat: você validou como ${tagOrigem(o) === 'c' ? 'cultivada' : 'silvestre'} e agora está como ${nomeOrigem(o, o.captive)}.`),
@@ -730,6 +742,9 @@ let perdidas = guarda.ler('perdidas', {}); // id -> data do que tirou a validaç
 const temNovidade = (id, i) => /[dmg]/.test(i[0]) && !(i[6] && i[2] <= ANTES_DA_TAG) && !(mantidas[id] >= i[2]);
 let reabertas = guarda.ler('reabertas', {}); // respondidas que André devolveu à lista
 const respondida = (id, i) => i[0].includes('r') && !reabertas[id];
+const pronta = (id, i) => i[12] === 1 && !reabertas[id];
+// Em qual das três listas a planta está; vazio = nada a validar.
+const caminho = (id, i) => semRevisao(i) ? '' : temNovidade(id, i) ? 'C' : i[6] || respondida(id, i) || pronta(id, i) ? '' : i[12] === 2 ? 'I' : 'N';
 const valendo = o => validada(o) && !temNovidade(o.id, itens[o.id] || ['']);
 function confereValidacoes() {
   for (const [id, i] of Object.entries(itens)) {
@@ -739,6 +754,12 @@ function confereValidacoes() {
     if (conectado() && !guarda.ler('travaTag') && !saida.some(s => s.obs === +id)) saida.push({ chave: Date.now() + '-' + id, obs: +id, quando: 0, auto: true, valida: false, item: i });
   }
   guarda.por('perdidas', perdidas); guardaSaida(); solta();
+}
+function porQueFeita(o) {
+  const i = itens[o.id];
+  if (!i || caminho(o.id, i)) return '';
+  if (respondida(o.id, i)) return `Conta como validada: a última palavra foi sua, em ${dia(new Date(vistoEm(o)).toISOString())}.`;
+  return !semRevisao(i) && pronta(o.id, i) ? `Conta como validada: ${o.quality_grade === 'research' ? 'a espécie está em Grau de pesquisa' : 'a espécie é sua, sem IA, de antes dos envios por script'}.` : '';
 }
 function porQuePerdeu(o) {
   if (validada(o) ? valendo(o) : !perdidas[o.id]) return '';
@@ -1277,7 +1298,7 @@ let saida = guarda.ler('saida', []).map(({ enviando, erro, ...s }) => s.origem =
 const naSaida = id => saida.some(s => s.obs === id && !s.auto);
 const guardaSaida = () => guarda.por('saida', saida);
 function poeNaSaida(o, acao) {
-  const s = { chave: Date.now() + '-' + o.id, obs: o.id, planta: o.taxon?.name || 'Sem nome', quando: Date.now() + ESPERA, item: itens[o.id] || null, ia: !!acao.ia, texto: acao.texto || '', comentario: acao.comentario || '', discordo: acao.discordo, valida: acao.valida, origem: acao.origem, fala: acao.valida ? ultimaFala(o) : 0, taxon: acao.taxon ? { id: acao.taxon.id, name: acao.taxon.name, ancestor_ids: acao.taxon.ancestor_ids } : null };
+  const s = { chave: Date.now() + '-' + o.id, obs: o.id, planta: o.taxon?.name || 'Sem nome', quando: Date.now() + ESPERA, item: itens[o.id] || null, ia: !!acao.ia, texto: acao.texto || '', comentario: acao.comentario || '', discordo: acao.discordo, valida: acao.valida, origem: acao.origem, fala: acao.valida ? ultimaFala(o) : 0, taxon: acao.taxon ? { id: acao.taxon.id, name: acao.taxon.name, rank_level: acao.taxon.rank_level, ancestor_ids: acao.taxon.ancestor_ids } : null };
   const meu = meuId(o), voto = o.quality_metrics.find(m => m.metric === 'wild' && (m.user_id ?? m.user?.id) === EU);
   lembra({ chave: s.chave, obs: o.id, que: s.origem !== undefined ? 'a validação da origem' : s.valida !== undefined ? 'a validação da espécie' : s.taxon ? 'o nome ' + s.taxon.name : 'o comentário', planta: o.taxon?.name || 'Sem nome',
     origem: s.origem, cativo: !!o.captive, tag: tagOrigem(o), voto: voto ? voto.agree : null, valida: s.valida, mantida: mantidas[o.id] || 0, taxon: s.taxon?.id, meu: meu ? { id: meu.id, taxon: meu.taxon.id } : null });
@@ -1402,6 +1423,7 @@ async function envia(s) {
     const agora = new Date().toISOString(); anotaIds();
     if (s.comentario) o.comments.push({ user: { id: EU }, created_at: agora, body: s.comentario });
     if (s.taxon) { for (const i of o.identifications) if (i.user.id === EU) i.current = false; o.identifications.push({ current: true, user: { id: EU }, taxon: s.taxon, created_at: agora }); }
+    if (s.taxon && reabertas[s.obs]) { delete reabertas[s.obs]; guarda.por('reabertas', reabertas); }
     const c = classifica(o);
     c[4] = s.item?.[4] || 0; c[5] = s.item?.[5] || []; itens[s.obs] = c;
     if (s.valida || (!s.volta && s.valida === undefined && s.origem === undefined && c[0].startsWith('s') && !c[6])) vista(s.obs);
@@ -1484,7 +1506,8 @@ async function recarrega() {
 
 // ---------- início ----------
 $('#nivel').append(...Object.entries(NOMES).map(([k, [t]]) => h('option', { value: k }, t)));
-$('#fila').append(...[['Identificação', false], ['Só silvestre ou cultivada', true]].map(([label, w]) => h('optgroup', { label }, Object.entries(STATUS).filter(([k]) => deOrigem(k) === w).map(([k, t]) => h('option', { value: k }, t)))));
+$('#fila').append(...[['Validar a espécie', porCaminho], ['Outras listas', k => !porCaminho(k) && !deOrigem(k)], ['Só silvestre ou cultivada', deOrigem]].map(([label, e]) => h('optgroup', { label }, Object.entries(STATUS).filter(([k]) => e(k)).map(([k, t]) => h('option', { value: k }, t)))));
+$('#caminhos').append(...Object.entries(CAMINHOS).map(([k, t]) => h('button', { value: k, title: t, on: { click: () => { $('#fila').value = k; $('#fila').dispatchEvent(new Event('change')); } } }, STATUS[k], h('b', {}, ''))));
 if (!STATUS[guarda.ler('fila')]) guarda.tirar('fila');
 if (guarda.ler('fila') === 't' && guarda.ler('val', 'n') === 'n') guarda.por('fila', 'n'); // antes, as duas listas juntas eram a das que faltam
 for (const id of FILTROS) {
@@ -1559,8 +1582,8 @@ document.addEventListener('keydown', e => {
   await voltaDoLogin();
   pintaConta(); montaFila(+sessionStorage.getItem('idinat.abrir') || undefined); sessionStorage.removeItem('idinat.abrir');
   // Relê tudo uma vez por semana, para tirar da fila o que foi apagado no iNat.
-  const velha = !varredura || Date.now() - Date.parse(guarda.ler('completa13', 0) || 0) > 7 * 864e5;
-  const v = varre(velha).then(() => { if (velha && !$('#prog').textContent.startsWith('A leitura parou')) guarda.por('completa13', new Date().toISOString()); });
+  const velha = !varredura || Date.now() - Date.parse(guarda.ler('completa14', 0) || 0) > 7 * 864e5;
+  const v = varre(velha).then(() => { if (velha && !$('#prog').textContent.startsWith('A leitura parou')) guarda.por('completa14', new Date().toISOString()); });
   mostra(); pintaSaida(); solta(); await v;
 })();
 }
