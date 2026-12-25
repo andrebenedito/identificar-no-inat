@@ -309,11 +309,11 @@ const NOMES = { '': ['Qualquer nível', () => true], x: ['Ainda sem espécie', n
   o: ['Só ordem, classe ou filo', n => n > 33 && n < 70], r: ['Só reino (Plantae, Fungi...)', n => n >= 70], n: ['Sem nome', n => !n] };
 const VALIDACAO = { n: 'Ainda não validei', j: 'Já validei', '': 'Validadas ou não' };
 const temStatus = (i, f) => f === 't' || (f === 'p' ? /[dm]/.test(i[0]) : i[0].includes(f));
-for (const k of ['itens', 'varredura', 'completa', 'itens2', 'varredura2', 'completa2', 'itens3', 'varredura3', 'completa3', 'itens4', 'varredura4', 'completa4', 'itens5', 'varredura5', 'completa5', 'itens6', 'varredura6', 'completa6', 'itens7', 'varredura7', 'completa7', 'itens8', 'varredura8', 'completa8', 'itens9', 'varredura9', 'completa9']) guarda.tirar(k); // formatos anteriores
-let itens = guarda.ler('itens10', {}), varredura = guarda.ler('varredura10', null);
+for (const k of ['itens', 'varredura', 'completa', 'itens2', 'varredura2', 'completa2', 'itens3', 'varredura3', 'completa3', 'itens4', 'varredura4', 'completa4', 'itens5', 'varredura5', 'completa5', 'itens6', 'varredura6', 'completa6', 'itens7', 'varredura7', 'completa7', 'itens8', 'varredura8', 'completa8', 'itens9', 'varredura9', 'completa9', 'itens10', 'varredura10', 'completa10']) guarda.tirar(k); // formatos anteriores
+let itens = guarda.ler('itens11', {}), varredura = guarda.ler('varredura11', null);
 let mantidas = guarda.ler('mantidas', {}); // id -> data da novidade que André já dispensou
 let fila = [], pos = 0, varrendo = false;
-const CAMPOS = '(id:!t,quality_grade:!t,captive:!t,observed_on:!t,time_observed_at:!t,place_ids:!t,tags:!t,quality_metrics:(metric:!t,agree:!t,user_id:!t),taxon:(id:!t,rank_level:!t,iconic_taxon_name:!t,ancestor_ids:!t),identifications:(id:!t,current:!t,hidden:!t,body:!t,disagreement:!t,created_at:!t,user:(id:!t),taxon:(id:!t,ancestor_ids:!t)),comments:(id:!t,hidden:!t,created_at:!t,user:(id:!t)))';
+const CAMPOS = '(id:!t,created_at:!t,quality_grade:!t,captive:!t,observed_on:!t,time_observed_at:!t,place_ids:!t,tags:!t,quality_metrics:(metric:!t,agree:!t,user_id:!t),taxon:(id:!t,rank_level:!t,iconic_taxon_name:!t,ancestor_ids:!t),identifications:(id:!t,current:!t,hidden:!t,body:!t,disagreement:!t,created_at:!t,user:(id:!t),taxon:(id:!t,ancestor_ids:!t)),comments:(id:!t,hidden:!t,created_at:!t,user:(id:!t)))';
 const tempo = s => Date.parse(s) || 0;
 // Um nome mais genérico que o meu (o gênero da minha espécie, por exemplo) já concorda comigo: não há o que confirmar.
 const contem = (geral, meu) => geral.id === meu.id || !!meu.ancestor_ids?.includes(geral.id);
@@ -350,6 +350,8 @@ function classifica(o) {
   const ids = (o.identifications || []).filter(i => i.current && !i.hidden && i.taxon), coms = (o.comments || []).filter(c => !c.hidden);
   const meu = ids.find(i => i.user.id === EU), outros = ids.filter(i => i.user.id !== EU);
   const visto = vistoEm({ identifications: ids, comments: coms }), onde = [o.quality_grade, [o.taxon?.id, ...(o.taxon?.ancestor_ids || [])].filter(Boolean), o.place_ids || [], validada(o) ? 1 : 0, o.taxon?.rank_level || 0, o.captive ? 1 : 0, origemDada(o), (o.time_observed_at || o.observed_on || '').slice(0, 16)];
+  // Nome que André deu no iNat depois de publicar (não o da própria publicação) vale como validação da espécie (pedido dele, 25/12/2026). Novidade posterior de outra pessoa traz a planta de volta.
+  const nomeou = meu && tempo(meu.created_at) > ANTES_DA_TAG && tempo(meu.created_at) - tempo(o.created_at) > 60000 ? 'r' : '';
   // Respondida: outra pessoa opinou e a última palavra é de André, dada antes de a tag existir. Conta como validada (escolha dele, 23/12/2026).
   const deles = Math.max(0, ...[...outros, ...coms.filter(c => c.user.id !== EU)].map(x => tempo(x.created_at))), resp = meu && deles && visto > deles && visto <= ANTES_DA_TAG ? 'r' : '';
   const ult = ultimaDiferente(outros, meu);
@@ -365,8 +367,8 @@ function classifica(o) {
   // Quem marcou no iNat que discorda do meu nome, mesmo ficando no gênero, tem status próprio.
   if (meu && outros.some(i => i.disagreement && i.taxon.id !== meu.taxon.id && contem(i.taxon, meu.taxon) && tempo(i.created_at) > visto)) { st += 'g'; datas.push(...outros.filter(i => i.disagreement).map(i => tempo(i.created_at))); }
   if (falas.length) { st += 'm'; datas.push(...falas); }
-  if (st) return [st + resp, g, Math.max(...datas), ...onde];
-  return [!outros.length && o.quality_grade === 'needs_id' ? 's' + resp : resp, g, o.id, ...onde];
+  if (st) return [st + (resp || (/[dmg]/.test(st) ? '' : nomeou)), g, Math.max(...datas), ...onde];
+  return [!outros.length && o.quality_grade === 'needs_id' ? 's' + (resp || nomeou) : resp || nomeou, g, o.id, ...onde];
 }
 const FILTROS = ['fila', 'val', 'grupo', 'nivel', 'familia', 'local', 'grau'];
 const grupoDe = g => g === 'Plantae' || g === 'Fungi' ? g : g && g !== 'Protozoa' && g !== 'Chromista' ? 'A' : '';
@@ -424,7 +426,7 @@ function pintaDobra() {
   $('#cabeca').hidden = oculta && !celular.matches; $('#dobra').setAttribute('aria-expanded', String(!oculta));
   $('#dobra').textContent = oculta ? '▼ ' + [escolhido('fila'), ...($('#fila').value === 'n' || modoOrigem() ? [] : [escolhido('val')]), escolhido('grupo'), ...extras].join(' · ') : '▲ Ocultar esta parte';
 }
-const guardaFila = () => { guarda.por('itens10', itens); };
+const guardaFila = () => { guarda.por('itens11', itens); };
 async function varre(completa) {
   if (varrendo) return;
   varrendo = true; $('#atualizar').disabled = true;
@@ -466,7 +468,7 @@ async function varre(completa) {
     if (desde) for (const id of vistos) delete itens[id]; else itens = {};
     for (const e of excluidas) delete novos[e.id]; // a busca do iNat ainda pode trazer por um tempo o que já foi excluído
     Object.assign(itens, novos);
-    varredura = inicio; guardaFila(); guarda.por('varredura10', inicio); if (!desde || (conectado() && !semAvisos)) guarda.por('avisosDesde', inicio);
+    varredura = inicio; guardaFila(); guarda.por('varredura11', inicio); if (!desde || (conectado() && !semAvisos)) guarda.por('avisosDesde', inicio);
     for (const id of vistos) cache.delete(id);
     confereValidacoes();
     $('#prog').hidden = !semAvisos; if (semAvisos) $('#prog').textContent = 'Faltam os comentários novos: ' + semAvisos + (conectado() ? ' Toque em Atualizar.' : '');
@@ -1494,8 +1496,8 @@ document.addEventListener('keydown', e => {
   await voltaDoLogin();
   pintaConta(); montaFila();
   // Relê tudo uma vez por semana, para tirar da fila o que foi apagado no iNat.
-  const velha = !varredura || Date.now() - Date.parse(guarda.ler('completa10', 0) || 0) > 7 * 864e5;
-  const v = varre(velha).then(() => { if (velha && !$('#prog').textContent.startsWith('A leitura parou')) guarda.por('completa10', new Date().toISOString()); });
+  const velha = !varredura || Date.now() - Date.parse(guarda.ler('completa11', 0) || 0) > 7 * 864e5;
+  const v = varre(velha).then(() => { if (velha && !$('#prog').textContent.startsWith('A leitura parou')) guarda.por('completa11', new Date().toISOString()); });
   mostra(); pintaSaida(); solta(); await v;
 })();
 }
